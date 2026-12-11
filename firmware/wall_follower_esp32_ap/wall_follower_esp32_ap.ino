@@ -269,7 +269,7 @@ void pollNetwork() {
   if (!client || !client.connected()) {
     if (client) {                               // GUI terputus -> robot berhenti demi keamanan
       client.stop();
-      if (running) { stopRobot(); Serial.println("GUI terputus: robot dihentikan"); }
+      if (running) { stopRobot(); Serial.println("GUI disconnected: robot stopped"); }
       digitalWrite(PIN_LED, LOW);
     }
 #if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
@@ -376,7 +376,7 @@ void setup() {
   server.setNoDelay(true);
 
   Serial.println();
-  Serial.print("WiFi \""); Serial.print(WIFI_SSID); Serial.print("\" aktif, IP ");
+  Serial.print("WiFi \""); Serial.print(WIFI_SSID); Serial.print("\" active, IP ");
   Serial.print(WiFi.softAPIP()); Serial.print(" port "); Serial.println(TCP_PORT);
   Serial.println(paramText());
   nextTick = millis();

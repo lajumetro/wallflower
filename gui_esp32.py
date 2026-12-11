@@ -1,6 +1,6 @@
 """wallflower - ESP32 robot control, terminal-free GUI ("Robot Control" tab in wallfollower_app.py).
 
-Run:  double-click  "Jalankan GUI.bat"  (or  py wallfollower_app.py )
+Run:  double-click  "Run GUI.bat"  (or  py wallfollower_app.py )
 
 Usage steps:
   1. Power on the robot. Connect to the "WallFollower" network.

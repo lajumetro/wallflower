@@ -1,6 +1,6 @@
 """wallflower - satu aplikasi, dua tab: Simulasi 3D dan Kontrol Robot (ESP32).
 
-Jalankan:  klik dua kali "Jalankan GUI.bat"   (atau  py wallfollower_app.py )
+Jalankan:  klik dua kali "Run GUI.bat"   (atau  py wallfollower_app.py )
 
 Tab Simulasi 3D  : simulator lengkap (PID, setpoint, identifikasi, MATLAB) dari wallfollower_sim_rev12.py.
 Tab Kontrol Robot: sambung ke ESP32 lewat WiFi "WallFollower", jalankan robot, lihat sensor, rekam CSV.

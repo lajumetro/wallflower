@@ -1,37 +1,38 @@
-# wallflower — sisi MATLAB / Simulink
+# wallflower MATLAB / Simulink
 
-Folder ini pasangan `wf_core.py` + `wallfollower_sim_rev12.py` dan harus berada di subfolder `matlab/` di samping kedua berkas itu
-(skrip MATLAB membaca `..\matlab_exchange\`).
+This folder is the MATLAB side of `wf_core.py` and `wallfollower_sim_rev12.py`. Keep it as the `matlab/` subfolder next to those files. The scripts read and write `..\matlab_exchange\`.
 
-## Cara pakai
-1. **Mode berkas (paling mudah)** — di program Python tekan *Panel Setpoint / Identifikasi / MATLAB* → **Ekspor data**.
-   Di MATLAB: `cd` ke folder `matlab`, jalankan `wf_main`. Hasil ditulis ke `matlab_exchange/wf_result.json`;
-   di Python tekan **Muat wf_result.json** lalu **Terapkan PID dari MATLAB & uji step**.
-2. **MATLAB Engine** — `pip install matlabengine` (versi sama dengan MATLAB), lalu tombol **Kirim & jalankan di MATLAB**
-   memanggil `wf_matlab_pipeline.m` langsung.
-3. **Mandiri (tanpa Python)** — `wf_main` tanpa berkas ekspor: data dibangkitkan dari model Simulink `wf_physical` dan `wf_motor_experiment`.
-4. **MATLAB → Python** — `out = wf_py_call('tune')`, `wf_py_call('zn')`, `wf_py_call('step','dref',5)` (butuh `pyenv`).
+## How to use
+
+1. **File mode (easiest):** in the Python app, open **Setpoint / Identification / MATLAB panel**, then click **Export data**.
+   In MATLAB, `cd` to the `matlab` folder and run `wf_main`. Results are written to `matlab_exchange/wf_result.json`.
+   In Python, click **Load wf_result.json**, then **Apply PID from MATLAB & test step**.
+2. **MATLAB Engine:** run `pip install matlabengine` with the matching MATLAB version, then use **Send & run in MATLAB**. This calls `wf_matlab_pipeline.m` directly.
+3. **Standalone (no Python):** run `wf_main` without an export file. The data is generated from the Simulink models `wf_physical` and `wf_motor_experiment`.
+4. **MATLAB to Python:** `out = wf_py_call('tune')`, `wf_py_call('zn')`, or `wf_py_call('step','dref',5)`. This requires `pyenv`.
 
 ## Simulink
-`wf_build_simulink` membangun (otomatis, tanpa menggambar manual) dua model:
-* `wf_physical.slx` — robot lengkap: setpoint → EMA 0,5 → PID (anti-windup ±0,3, Kd pada pengukuran) → clamp → dead-zone duty L298N
-  → motor orde-1 → kinematika diferensial → heading → jarak dinding → sensor (derau, ZOH 60 ms, batas 0–40 cm, sensor di depan as roda).
-* `wf_lateral_id.slx` — loop sama, plant = model ARX hasil identifikasi (`wf_result.mat`). Bandingkan dengan `wf_physical`.
 
-Variabel model dipasang oleh `wf_workspace` (Kp, Ki, Kd, base, wall, bias, tau, model ARX, setpoint PRBS/step).
-Contoh: `ex = wf_sim_data('wf_physical', 60, struct('kp',0.08,'sp_kind','step','amp',3))`.
+`wf_build_simulink` builds two models automatically, without manual drawing:
 
-## Isi berkas
-| Berkas | Fungsi |
+- `wf_physical.slx`: full robot chain: setpoint, EMA 0.5, PID (anti-windup ±0.3, Kd on the measurement), clamp, L298N dead-zone duty, first-order motor, differential kinematics, heading, wall distance, and sensor model (noise, 60 ms ZOH, 0-40 cm limit, sensor ahead of the axle).
+- `wf_lateral_id.slx`: the same loop with the identified ARX model (`wf_result.mat`) as the plant. Compare it with `wf_physical`.
+
+`wf_workspace` sets the model variables: Kp, Ki, Kd, base, wall, bias, tau, ARX model, and PRBS or step setpoint.
+Example: `ex = wf_sim_data('wf_physical', 60, struct('kp',0.08,'sp_kind','step','amp',3))`.
+
+## Files
+
+| File | Purpose |
 |---|---|
-| `wf_main.m` | alur lengkap + gambar + `wf_result.json` |
-| `wf_matlab_pipeline.m` | titik masuk dari Python (matlab.engine) |
-| `wf_id_motor.m` | a, b (statis), tau (ARX-IV orde-1); pembanding `tfest` bila ada toolbox |
-| `wf_id_lateral.m`, `wf_arx_iv.m`, `wf_iv.m` | ARX(na,nb,nk) + IV data loop tertutup, pilih orde lewat validasi loop tertutup |
-| `wf_cl_sim.m`, `wf_cl_cost.m`, `wf_tune_pid.m` | simulasi loop tertutup persis firmware, biaya ITAE+overshoot+kekokohan, tuning |
-| `wf_build_simulink.m`, `wf_workspace.m`, `wf_sim_data.m` | model Simulink & penjalan percobaan |
-| `wf_defaults.m`, `wf_duty.m`, `wf_motor_experiment.m`, `wf_toolboxes.m`, `wf_py_call.m`, `wf_fitpct.m` | pendukung |
+| `wf_main.m` | Full workflow, plots, and `wf_result.json` |
+| `wf_matlab_pipeline.m` | Entry point from Python (matlab.engine) |
+| `wf_id_motor.m` | Static gain a, b and first-order ARX-IV tau; compares with `tfest` when a toolbox is available |
+| `wf_id_lateral.m`, `wf_arx_iv.m`, `wf_iv.m` | ARX(na,nb,nk) with IV on closed-loop data; selects the order by closed-loop validation |
+| `wf_cl_sim.m`, `wf_cl_cost.m`, `wf_tune_pid.m` | Closed-loop simulation that matches the firmware, ITAE plus overshoot and robustness cost, and tuning |
+| `wf_build_simulink.m`, `wf_workspace.m`, `wf_sim_data.m` | Simulink models and experiment runner |
+| `wf_defaults.m`, `wf_duty.m`, `wf_motor_experiment.m`, `wf_toolboxes.m`, `wf_py_call.m`, `wf_fitpct.m` | Support files |
 
-Toolbox: alur dasar hanya butuh MATLAB (+ Simulink untuk model). System Identification dan Control System Toolbox opsional.
-Catatan: model fisik Simulink menyederhanakan sensor bersudut menjadi jarak tegak lurus di titik sensor; hasil identifikasi
-dari data Python dan dari `wf_physical` bisa sedikit berbeda.
+Toolboxes: the basic workflow needs MATLAB only, plus Simulink for the models. System Identification and Control System Toolbox are optional.
+
+Note: the Simulink physical model simplifies the angled sensors into a perpendicular distance at the sensor point. Identification results from Python data and from `wf_physical` can differ slightly.

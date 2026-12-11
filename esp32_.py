@@ -1,12 +1,12 @@
-"""Klien WiFi untuk wall_follower_esp32_ap.ino
+"""WiFi client for wall_follower_esp32_ap.ino
 
-Pakai:
-    1. Sambungkan WiFi komputer ke "WallFollower" (password 12345678)
+Usage:
+    1. Connect the computer WiFi to "WallFollower"
     2. py esp32_.py
-Ketik perintah di terminal (mis. SP=18, KP=0.06, WALL=R, RUN=0, GET), Enter untuk kirim.
-Data direkam ke data_robot_YYYYmmdd_HHMMSS.csv (satu berkas baru per sesi, sama seperti gui_esp32.py) dengan kolom:
+Type commands in the terminal (e.g. SP=18, KP=0.06, WALL=R, RUN=0, GET), press Enter to send.
+Data is recorded to data_robot_YYYYmmdd_HHMMSS.csv (a new file per session, same as gui_esp32.py) with columns:
 t_ms,depan_cm,kiri_cm,kanan_cm,d_filt_cm,sp_cm,uc,uL,uR,mode
-(d_filt_cm = y, sp_cm = sp, uc = keluaran PID -> cocok untuk identifikasi di MATLAB/GUI).
+(d_filt_cm = y, sp_cm = sp, uc = PID output -> suitable for identification in MATLAB/GUI).
 """
 import datetime
 import os
@@ -20,8 +20,8 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
 
 s = socket.create_connection((HOST, PORT), timeout=10)
 s.settimeout(None)
-print(f"Terhubung ke {HOST}:{PORT}. Ketik perintah lalu Enter (Ctrl+C untuk keluar).")
-print(f"Data direkam ke {OUT}")
+print(f"Connected to {HOST}:{PORT}. Type commands and press Enter (Ctrl+C to quit).")
+print(f"Recording to {OUT}")
 
 
 def kirim():
@@ -38,7 +38,7 @@ with open(OUT, "w", newline="") as f:
         while True:
             data = s.recv(4096)
             if not data:
-                print("Koneksi ditutup oleh ESP32.")
+                print("Connection closed by the ESP32.")
                 break
             buf += data.decode(errors="ignore")
             while "\n" in buf:
@@ -51,7 +51,7 @@ with open(OUT, "w", newline="") as f:
                     f.flush()
                     print(line)
                 else:
-                    print(">>", line)          # balasan perintah (OK/ERR)
+                    print(">>", line)
     except KeyboardInterrupt:
-        s.sendall(b"STOP\n")                   # robot berhenti saat klien keluar
-        print("\nSTOP dikirim.")
+        s.sendall(b"STOP\n")
+        print("\nSTOP sent.")

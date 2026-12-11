@@ -10,10 +10,10 @@ if not defined PY (
 )
 if not defined PY (
     echo.
-    echo  Python belum terpasang di komputer ini.
-    echo  1. Unduh di https://www.python.org/downloads/
-    echo  2. Saat memasang, centang "Add python.exe to PATH".
-    echo  3. Klik dua kali file ini lagi.
+    echo  Python is not installed on this computer.
+    echo  1. Download it from https://www.python.org/downloads/
+    echo  2. During setup, check "Add python.exe to PATH".
+    echo  3. Double-click this file again.
     echo.
     pause
     exit /b 1
@@ -22,19 +22,19 @@ if not defined PY (
 %PY% -c "import numpy, matplotlib" >nul 2>nul
 if errorlevel 1 (
     echo.
-    echo  Memasang library numpy dan matplotlib, sekali saja, butuh internet...
+    echo  Installing numpy and matplotlib, once, internet required...
     echo.
     %PY% -m pip install --user numpy matplotlib
     if errorlevel 1 (
         echo.
-        echo  Gagal memasang library. Cek koneksi internet lalu coba lagi.
+        echo  Failed to install the libraries. Check the internet connection and try again.
         pause
         exit /b 1
     )
 )
 
 if /i "%~1"=="--cek" (
-    echo  Siap: Python dan library lengkap.
+    echo  Ready: Python and libraries are installed.
     exit /b 0
 )
 

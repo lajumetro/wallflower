@@ -1,43 +1,66 @@
 # wallflower
 
-*Too shy for the dance floor. Perfect for the walls.*
+Wall-following robot for the ESP32: firmware, a desktop control GUI, and a 3D simulator with PID tuning and system identification.
 
-Robot wall follower ESP32: aplikasi desktop (kontrol robot lewat WiFi + simulasi 3D) dan firmware.
-
-## Isi
-
-| Berkas | Fungsi |
+| Robot Control | 3D Simulation |
 |---|---|
-| `Jalankan GUI.bat` | Buka aplikasi (klik dua kali). Mengecek Python dan memasang numpy/matplotlib bila belum ada. |
-| `wallfollower_app.py` | Aplikasi utama: tab **Kontrol Robot** dan **Simulasi 3D** |
-| `gui_esp32.py` | Tab Kontrol Robot: sambung ke ESP32, atur setpoint/PID, jalankan, grafik, rekam CSV |
-| `wallfollower_sim_rev12.py` | Simulator 3D: PID, Ziegler-Nichols, setpoint dinamis, identifikasi sistem |
-| `wf_core.py` | Inti simulasi tanpa GUI (fisika robot + logika firmware), hanya butuh numpy |
-| `robot_mesh.npz` | Model 3D robot dari CAD |
-| `esp32_.py` | Klien terminal sederhana (alternatif GUI) |
-| `firmware/` | Firmware ESP32 (Arduino). Atur pin di bagian atas sketch, lihat `firmware/README.md` |
-| `matlab/` | Opsional: identifikasi & tuning PID di MATLAB/Simulink |
+| ![Robot Control tab](docs/preview-control.png) | ![3D Simulation tab](docs/preview-simulation.png) |
 
-## Pakai
+## What is included
 
-1. Upload firmware ke ESP32 (lihat `firmware/README.md`).
-2. Nyalakan robot, sambungkan ke WiFi **WallFollower**.
-3. Klik dua kali `Jalankan GUI.bat` → **Sambungkan** → **Terapkan ke robot** → **Jalankan**.
-   **STOP DARURAT** atau tombol Esc menghentikan robot.
+- **Firmware** for an ESP32 with three HC-SR04 sensors, an L298N driver, and a WiFi access point.
+- **Robot Control tab**: live sensor readings, setpoint and PID controls, a response chart, CSV recording, a live CAD preview with wheel direction, and an emergency stop.
+- **3D Simulation tab**: a full robot model with PID, Ziegler-Nichols tuning, dynamic setpoints, motor and lateral system identification, and optional MATLAB integration.
+- **MATLAB/Simulink folder** for offline identification and tuning.
 
-Butuh Python 3.10+ dengan numpy dan matplotlib.
+## Requirements
 
-## Protokol
+- Python 3.10 or newer with `numpy` and `matplotlib`.
+- Windows for the GUI launcher. The Python modules also run on other systems with Tk.
+- MATLAB is optional and only needed for the `matlab/` workflow.
 
-TCP `192.168.4.1:8080`, teks per baris.
+## Quick start
 
-- Perintah: `SP=15`, `KP=0.0514`, `KI=0.0083`, `KD=0.005`, `BASE=0.12`, `WALL=L|R`, `RUN=0|1`, `STOP`, `GET`, `SAVE`
-- Data dari robot tiap 60 ms: `t_ms,depan_cm,kiri_cm,kanan_cm,d_filt_cm,sp_cm,uc,uL,uR,mode`
-  (mode 0 = ikuti dinding, 1 = belok, 2 = cari dinding, 3 = berhenti)
+1. Upload the firmware to the ESP32. See `firmware/README.md`.
+2. Power on the robot and connect the computer to the **WallFollower** WiFi network.
+3. Open the GUI by double-clicking `Run GUI.bat`, or run:
 
-## Uji cepat
+   ```
+   py wallfollower_app.py
+   ```
+
+4. In the **Robot Control** tab, click **Connect**, then **Apply to robot**, then **Run**.
+5. Click **EMERGENCY STOP** or press Esc to stop the robot.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `Run GUI.bat` | Launcher. Checks Python and installs numpy/matplotlib if missing. |
+| `wallfollower_app.py` | Main app with the **Robot Control** and **3D Simulation** tabs. |
+| `gui_esp32.py` | Robot Control tab: WiFi link, setpoint and PID controls, chart, CSV recording, CAD preview. |
+| `wallfollower_sim_rev12.py` | 3D simulator: PID, Ziegler-Nichols, dynamic setpoints, identification. |
+| `wf_core.py` | Simulation core without GUI: robot physics and firmware logic. Needs only numpy. |
+| `robot_mesh.npz` | 3D robot mesh generated from the CAD assembly. |
+| `esp32_.py` | Minimal terminal client as an alternative to the GUI. |
+| `firmware/` | ESP32 firmware for Arduino. See `firmware/README.md`. |
+| `matlab/` | Optional MATLAB/Simulink identification and tuning workflow. |
+
+## Protocol
+
+TCP at `192.168.4.1:8080`, one text command per line.
+
+- Commands: `SP=15`, `KP=0.0514`, `KI=0.0083`, `KD=0.005`, `BASE=0.12`, `WALL=L|R`, `RUN=0|1`, `STOP`, `GET`, `SAVE`
+- Telemetry every 60 ms: `t_ms,depan_cm,kiri_cm,kanan_cm,d_filt_cm,sp_cm,uc,uL,uR,mode`
+- Mode values: `0` follow wall, `1` turn, `2` find wall, `3` stop
+
+## Self-tests
 
 ```
-py gui_esp32.py --selftest     # parser + komunikasi socket
-py wf_core.py                  # simulasi + identifikasi motor
+py gui_esp32.py --selftest     # parser and socket communication
+py wf_core.py                  # simulation and motor identification
 ```
+
+## MATLAB workflow
+
+See `matlab/README.md` for file mode, MATLAB Engine mode, and the Simulink models.

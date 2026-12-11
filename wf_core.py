@@ -236,7 +236,7 @@ def load_profile_csv(path):
             except (ValueError, IndexError):
                 continue
     if len(T) < 2:
-        raise ValueError("CSV profil butuh minimal 2 baris angka: waktu, setpoint_cm")
+        raise ValueError("CSV profile needs at least 2 numeric rows: time, setpoint_cm")
     o = np.argsort(T)
     return np.array(T)[o], np.array(Y)[o]
 
@@ -1169,7 +1169,7 @@ class MatlabLink:
     def run_pipeline(self, t, sp, uc, y, Ts, params, motor=None):
         """kirim data eksperimen ke MATLAB, jalankan wf_matlab_pipeline.m, kembalikan dict hasil."""
         if self.eng is None:
-            raise RuntimeError("MATLAB belum tersambung")
+            raise RuntimeError("MATLAB is not connected")
         self._put("wf_t", t); self._put("wf_sp", sp); self._put("wf_uc", uc); self._put("wf_y", y)
         self.eng.workspace["wf_Ts"] = float(Ts)
         self.eng.workspace["wf_params_json"] = json.dumps(_jsonable(params))
