@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+
+# hasil aplikasi
+data_robot*.csv
+wallfollower_error.log
+matlab_exchange/
+laporan/
+
+# MATLAB / Simulink (dibuat ulang oleh skrip)
+*.slx
+*.slxc
+*.mat
+slprj/
+matlab/wf_result.json
+
+# Arduino build
+firmware/**/build/
