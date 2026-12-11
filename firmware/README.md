@@ -29,7 +29,7 @@ Catatan wiring:
 3. Upload. Buka Serial Monitor 115200: muncul `WiFi "WallFollower" aktif, IP 192.168.4.1 port 8080`.
 
 ## 3. Pakai
-Sambungkan laptop ke WiFi **WallFollower** (password `12345678`), buka aplikasi GUI → tab Kontrol Robot → Sambungkan.
+Sambungkan ke WiFi **WallFollower**, buka aplikasi GUI → tab Kontrol Robot → Sambungkan.
 Perintah juga bisa diketik di Serial Monitor (mis. `SP=15`, `RUN=1`, `STOP`, `GET`, `SAVE`).
 
 Robot otomatis berhenti bila GUI terputus. `SAVE` menyimpan SP/PID/BASE/WALL agar tetap ada setelah ESP32 dimatikan.

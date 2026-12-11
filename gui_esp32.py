@@ -3,7 +3,7 @@
 Run:  double-click  "Jalankan GUI.bat"  (or  py wallfollower_app.py )
 
 Usage steps:
-  1. Power on the robot. Connect the laptop WiFi to the "WallFollower" network (password 12345678).
+  1. Power on the robot. Connect to the "WallFollower" network.
   2. Click "Connect". The status turns green when the robot is reachable at 192.168.4.1:8080.
   3. Set the wall / setpoint / PID, click "Apply to robot", then "Run".
   4. "EMERGENCY STOP" (or the Esc key) stops the robot at any time.
@@ -32,25 +32,26 @@ WINDOW_S = 30.0                                     # graph window width [s]
 DATA_DIR = os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else os.path.dirname(os.path.abspath(__file__))
 
 # ---------------------------------------------------------------------------------------------- theme
-BG, SURFACE, SUBTLE = "#EEF0F3", "#FFFFFF", "#F7F8FA"
-INK, MUTED, LINE = "#111827", "#5B6472", "#DCE0E6"
-ACCENT, ACCENT_HOVER, ACCENT_SOFT = "#0F766E", "#115E59", "#D2ECE7"
-OK, OK_HOVER, OK_SOFT = "#15803D", "#166534", "#DDF1E4"
-WARN, WARN_SOFT = "#B45309", "#FBE7D6"
-DANGER, DANGER_HOVER, DANGER_SOFT = "#B91C1C", "#991B1B", "#FBE2E2"
-NEUTRAL, NEUTRAL_HOVER = "#F1F3F6", "#E3E7EC"
+BG, SURFACE, SUBTLE = "#14171B", "#1B2025", "#22282E"
+INK, MUTED, LINE = "#E4E7EA", "#9AA3AD", "#2C333B"
+ACCENT, ACCENT_HOVER, ACCENT_SOFT = "#57A89D", "#63B8AC", "#20302E"
+OK, OK_HOVER, OK_SOFT = "#65B57F", "#72C58C", "#1E2F24"
+WARN, WARN_SOFT = "#D3A45F", "#332B1D"
+DANGER, DANGER_HOVER, DANGER_SOFT = "#D97A7A", "#E78C8C", "#332020"
+NEUTRAL, NEUTRAL_HOVER = "#262C33", "#303740"
 
-UI = ("Segoe UI", 10)
-UI_S = ("Segoe UI", 9)
-UIB = ("Segoe UI Semibold", 10)
-H2 = ("Segoe UI Semibold", 11)
-BIG = ("Segoe UI Semibold", 22)
-HUGE = ("Segoe UI Semibold", 30)
+UI = ("Bahnschrift", 10)
+UI_S = ("Bahnschrift", 9)
+UIB = ("Bahnschrift SemiBold", 10)
+H2 = ("Bahnschrift SemiBold", 11)
+BIG = ("Bahnschrift SemiBold", 22)
+HUGE = ("Bahnschrift SemiBold", 30)
 MONO = ("Consolas", 9)
 
 MODES = {0: ("Follow wall", OK, OK_SOFT), 1: ("Turn", WARN, WARN_SOFT),
          2: ("Find wall", WARN, WARN_SOFT), 3: ("Stop", MUTED, NEUTRAL)}
-C_DIST, C_SP, C_U = ACCENT, INK, "#7C3AED"
+C_DIST, C_SP, C_U = ACCENT, INK, "#C69A6A"
+BTN_INK = "#14181C"
 
 
 def parse_frame(line):
@@ -138,12 +139,12 @@ class EspLink:
 class FlatButton(tk.Button):
     """Flat button with correct hover (base color can change without being overridden by hover) and disabled state."""
     KINDS = {
-        "primary": (ACCENT, "#FFFFFF", ACCENT_HOVER),
+        "primary": (ACCENT, BTN_INK, ACCENT_HOVER),
         "secondary": (NEUTRAL, INK, NEUTRAL_HOVER),
-        "danger": (DANGER, "#FFFFFF", DANGER_HOVER),
-        "success": (OK, "#FFFFFF", OK_HOVER),
-        "warn": (WARN, "#FFFFFF", "#92400E"),
-        "selected": (ACCENT, "#FFFFFF", ACCENT_HOVER),
+        "danger": (DANGER, BTN_INK, DANGER_HOVER),
+        "success": (OK, BTN_INK, OK_HOVER),
+        "warn": (WARN, BTN_INK, "#DFB271"),
+        "selected": (ACCENT, BTN_INK, ACCENT_HOVER),
         "ghost": (SURFACE, INK, NEUTRAL),
     }
 
@@ -199,7 +200,7 @@ class Pill(tk.Frame):
 
     def __init__(self, parent, bg=SURFACE):
         super().__init__(parent, bg=bg)
-        self.dot = tk.Label(self, text="●", font=("Segoe UI", 11), bg=bg)
+        self.dot = tk.Label(self, text="●", font=("Bahnschrift", 11), bg=bg)
         self.dot.pack(side="left")
         self.txt = tk.Label(self, font=UIB, bg=bg)
         self.txt.pack(side="left", padx=(4, 0))
@@ -210,6 +211,73 @@ class Pill(tk.Frame):
         self.dot.configure(fg=color)
         self.txt.configure(text=text, fg=color)
         self.configure(padx=10, pady=3)
+
+
+class CadPreview:
+    def __init__(self, parent, width=300, height=222):
+        self.w, self.h = width, height
+        self.roll_l = self.roll_r = 0.0
+        self.label = tk.Label(parent, bg=SURFACE, bd=0)
+        self.label.pack()
+        self.info = tk.Label(parent, text="Left +0.00   Right +0.00", font=UI_S, bg=SURFACE, fg=MUTED)
+        self.info.pack(anchor="w", pady=(6, 0))
+        self.ready = False
+        try:
+            import copy
+            from types import SimpleNamespace
+            from PIL import Image, ImageDraw, ImageTk
+            import wallfollower_sim_rev12 as sim
+            self.copy, self.Image, self.ImageDraw, self.ImageTk = copy, Image, ImageDraw, ImageTk
+            self.mesh = sim.RobotMesh(open(os.path.join(DATA_DIR, "robot_mesh.npz"), "rb").read())
+            self.psi = sim.CAM["psi"]
+            self.pose = SimpleNamespace(th=0.0, x=0.0, y=0.0, roll_l=0.0, roll_r=0.0,
+                                        caster_phi=0.0, roll_c=0.0)
+            P, _ = self.mesh.frame(self.pose, self.psi)
+            x0, y0 = P[..., 0].min(), P[..., 1].min()
+            x1, y1 = P[..., 0].max(), P[..., 1].max()
+            m = 12
+            self._s = min((width - 2 * m) / (x1 - x0), (height - 2 * m) / (y1 - y0))
+            self._ox = width / 2 - (x0 + x1) / 2 * self._s
+            self._oy = height / 2 + (y0 + y1) / 2 * self._s
+            self._base = Image.new("RGBA", (width, height), SURFACE)
+            self._body = self._layer(("body", "cs", "cw"))
+            self._photo = None
+            self.ready = True
+            self._paint()
+        except Exception:
+            self.info.configure(text="CAD preview unavailable")
+
+    def _layer(self, names):
+        sub = self.copy.copy(self.mesh)
+        sub.g = {k: self.mesh.g[k] for k in names}
+        P, C = sub.frame(self.pose, self.psi)
+        img = self.Image.new("RGBA", (self.w, self.h), (0, 0, 0, 0))
+        d = self.ImageDraw.Draw(img)
+        s, ox, oy = self._s, self._ox, self._oy
+        for tri, col in zip(P, C):
+            pts = [(ox + a * s, oy - b * s) for a, b in tri]
+            xs = [p[0] for p in pts]
+            ys = [p[1] for p in pts]
+            if (max(xs) - min(xs)) * (max(ys) - min(ys)) < 0.8:
+                continue
+            d.polygon(pts, fill=tuple(int(v * 255) for v in col))
+        return img
+
+    def _paint(self):
+        img = self._base.copy()
+        img.alpha_composite(self._layer(("wl", "wr")))
+        img.alpha_composite(self._body)
+        self._photo = self.ImageTk.PhotoImage(img)
+        self.label.configure(image=self._photo)
+
+    def update(self, uL, uR, dt):
+        if not self.ready:
+            return
+        self.roll_l += uL * 14.0 * dt
+        self.roll_r += uR * 14.0 * dt
+        self.pose.roll_l, self.pose.roll_r = self.roll_l, self.roll_r
+        self._paint()
+        self.info.configure(text="Left %+.2f   Right %+.2f" % (uL, uR))
 
 
 # ---------------------------------------------------------------------------------------------- application
@@ -401,9 +469,18 @@ class App:
                 self.mode_pill.pack(anchor="w", pady=(4, 0))
                 self.mode_pill.set("No data yet", MUTED, NEUTRAL)
 
-        # ---- chart
-        outer, f = card(right, pad=10)
-        outer.grid(row=1, column=0, sticky="nsew", pady=(0, 12))
+        # ---- chart + live CAD preview
+        mid = tk.Frame(right, bg=BG)
+        mid.grid(row=1, column=0, sticky="nsew", pady=(0, 12))
+        mid.columnconfigure(1, weight=1)
+        mid.rowconfigure(0, weight=1)
+
+        outer, f = card(mid, pad=10)
+        outer.grid(row=0, column=0, sticky="nsew", padx=(0, 12))
+        self.cad = CadPreview(f)
+
+        outer, f = card(mid, pad=10)
+        outer.grid(row=0, column=1, sticky="nsew")
         self._build_chart(f)
 
         # ---- record + log
@@ -448,8 +525,8 @@ class App:
         self.ax.set_ylim(0, 42)
         self.ax_u.set_ylim(-0.65, 0.65)
         self.ax.set_xlim(-WINDOW_S, 0)
-        self.ax.set_title("Distance to wall (cm)", loc="left", fontsize=9.5, color=INK, fontfamily="Segoe UI")
-        self.ax_u.set_title("Control output u", loc="left", fontsize=9.5, color=INK, fontfamily="Segoe UI")
+        self.ax.set_title("Distance to wall (cm)", loc="left", fontsize=9.5, color=INK, fontfamily="Bahnschrift")
+        self.ax_u.set_title("Control output u", loc="left", fontsize=9.5, color=INK, fontfamily="Bahnschrift")
         self.ax_u.set_xlabel("time (s)", color=MUTED, fontsize=8)
         # data lines drawn with blit (animated=True): axis background drawn once, only lines updated
         (self.ln_dist,) = self.ax.plot([], [], color=C_DIST, lw=2.0, label="measured", animated=True)
@@ -473,7 +550,7 @@ class App:
     def _build_statusbar(self, parent):
         self.status = tk.Label(parent, text="", font=UI, bg=BG, fg=MUTED, anchor="w")
         self.status.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(10, 0))
-        self.say("Ready. Connect the laptop WiFi to \"WallFollower\" then click Connect.")
+        self.say("Ready. Connect to \"WallFollower\", then click Connect.")
 
     # ------------------------------------------------------------------ display status
     def say(self, text, color=MUTED):
@@ -495,7 +572,7 @@ class App:
             "error": ("Connection failed", DANGER, DANGER_SOFT),
         }[kind]
         self.pill.set(text, color, soft)
-        hint = {"off": "Laptop WiFi: WallFollower  ·  password 12345678",
+        hint = {"off": "",
                 "connecting": "Contacting robot at %s" % detail,
                 "on": "Robot %s" % detail,
                 "error": "Check WiFi \"WallFollower\" and that the robot is on"}[kind]
@@ -727,7 +804,7 @@ class App:
                     self.say("Connection failed: %s" % payload, DANGER)
                     messagebox.showerror("Connection failed",
                                          "Could not connect to the robot.\n\n"
-                                         "1. The laptop WiFi must be connected to \"WallFollower\" (password 12345678).\n"
+                                         "1. Connect to the WiFi network \"WallFollower\".\n"
                                          "2. The robot is powered on.\n3. IP and port are correct (192.168.4.1 : 8080).\n\n"
                                          "Detail: %s" % payload)
                 elif kind == "frame":
@@ -777,6 +854,7 @@ class App:
         self.tile_vals["uc"].configure(text="%+.3f" % fr["uc"])
         name, c, soft = MODES.get(fr["mode"], ("Mode %d" % fr["mode"], MUTED, NEUTRAL))
         self.mode_pill.set(name, c, soft)
+        self.cad.update(fr["uL"], fr["uR"], 0.1)
         if self.recording and self.csv_writer:
             self.csv_writer.writerow([fr["t_ms"], fr["depan"], fr["kiri"], fr["kanan"],
                                       fr["dfilt"], fr["sp"], fr["uc"], fr["uL"], fr["uR"], fr["mode"]])
@@ -819,11 +897,11 @@ class App:
         win.configure(bg=SURFACE)
         win.resizable(False, False)
         win.transient(self.window)
-        tk.Label(win, text="How to use", font=("Segoe UI Semibold", 14), bg=SURFACE, fg=INK).pack(
+        tk.Label(win, text="How to use", font=("Bahnschrift SemiBold", 14), bg=SURFACE, fg=INK).pack(
             anchor="w", padx=24, pady=(20, 12))
         steps = (
             ("Power on the robot", "Wait a few seconds for the robot WiFi to become active."),
-            ("Connect the laptop WiFi", "Select the \"WallFollower\" network, password 12345678."),
+            ("Connect the WiFi", "Select the \"WallFollower\" network."),
             ("Click Connect", "The status turns green \"Connected\". Robot settings are read automatically."),
             ("Set and apply", "Choose the wall, setpoint, PID gains, then click \"Apply to robot\"."),
             ("Run", "Click \"Run\". \"EMERGENCY STOP\" or the Esc key stops it instantly."),
@@ -837,7 +915,7 @@ class App:
             col.pack(side="left", padx=(10, 0))
             tk.Label(col, text=head, font=UIB, bg=SURFACE, fg=INK).pack(anchor="w")
             tk.Label(col, text=body, font=UI, bg=SURFACE, fg=MUTED, wraplength=380, justify="left").pack(anchor="w")
-        tk.Label(win, text="Failed to connect? Make sure the laptop WiFi is still on \"WallFollower\" (Windows sometimes "
+        tk.Label(win, text="Failed to connect? Make sure you are still on \"WallFollower\" (Windows sometimes "
                            "switches automatically to another WiFi because the robot network has no internet).",
                  font=UI_S, bg=SURFACE, fg=MUTED, wraplength=430, justify="left").pack(anchor="w", padx=24, pady=(12, 0))
         FlatButton(win, "Got it", win.destroy, "primary").pack(anchor="e", padx=24, pady=(14, 20))

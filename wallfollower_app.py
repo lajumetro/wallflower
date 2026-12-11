@@ -71,7 +71,7 @@ class TabBar(tk.Frame):
 
 def launch():
     root = tk.Tk()
-    root.title("wallflower - Simulasi & Kontrol Robot")
+    root.title("wallflower - Simulation & Robot Control")
     root.configure(bg=G.BG)
     root.geometry("1360x840")
     root.minsize(1180, 720)
@@ -88,9 +88,7 @@ def launch():
     inner.pack(fill="x", padx=18, pady=10)
     brand = tk.Frame(inner, bg=G.SURFACE)
     brand.pack(side="left")
-    tk.Label(brand, text="wallflower", font=("Segoe UI Semibold", 15), bg=G.SURFACE, fg=G.INK).pack(side="left")
-    tk.Label(brand, text="simulasi & kontrol robot ESP32", font=G.UI, bg=G.SURFACE, fg=G.MUTED).pack(
-        side="left", padx=(10, 0), pady=(4, 0))
+    tk.Label(brand, text="wallflower", font=("Bahnschrift SemiBold", 15), bg=G.SURFACE, fg=G.INK).pack(side="left")
 
     body = tk.Frame(root, bg=G.BG)
     body.pack(fill="both", expand=True)
@@ -116,7 +114,7 @@ def launch():
         (esp_tab if key == "esp" else sim_tab).tkraise()
         anim(key == "sim")                         # simulasi dijeda saat tab kontrol dibuka (hemat CPU)
 
-    tabs = TabBar(inner, [("esp", "Kontrol Robot"), ("sim", "Simulasi 3D")], on_tab)
+    tabs = TabBar(inner, [("esp", "Robot Control"), ("sim", "3D Simulation")], on_tab)
     tabs.pack(side="right")
 
     esp_app = G.App(esp_tab, window=root)
@@ -148,13 +146,13 @@ def main():
             with open(log, "w", encoding="utf-8") as f:
                 f.write(msg)
         except OSError:
-            log = "(log tidak bisa ditulis)"
+            log = "(log could not be written)"
         try:
             from tkinter import messagebox
             r = tk.Tk()
             r.withdraw()
-            messagebox.showerror("wallflower gagal dibuka",
-                                 "Terjadi kesalahan saat membuka aplikasi.\n\n%s\n\nDetail lengkap: %s"
+            messagebox.showerror("wallflower failed to open",
+                                 "An error occurred while opening the application.\n\n%s\n\nFull details: %s"
                                  % (msg.strip().splitlines()[-1], log))
             r.destroy()
         except Exception:

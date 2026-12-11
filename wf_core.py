@@ -42,9 +42,9 @@ STRAIGHT_LEN = 60.0                  # panjang lintasan lurus [m] (cukup untuk u
 
 # --- profil daya ---
 POWER = {
-    "A: 7,4 V (LM2596 -> L298N)": dict(vmot=5.4, max_duty=0.90, dead=0.25),
-    "B: 4S langsung (14,8 V)": dict(vmot=12.8, max_duty=0.38, dead=0.10),
-    "C: 3S langsung (11,1 V)": dict(vmot=9.1, max_duty=0.59, dead=0.15),   # baterai Tattu 3S pada CAD rev13
+    "A: 7.4 V (LM2596 -> L298N)": dict(vmot=5.4, max_duty=0.90, dead=0.25),
+    "B: 4S direct (14.8 V)": dict(vmot=12.8, max_duty=0.38, dead=0.10),
+    "C: 3S direct (11.1 V)": dict(vmot=9.1, max_duty=0.59, dead=0.15),   # baterai Tattu 3S pada CAD rev13
 }
 K6 = 20.9                            # rad/s per duty pada 6 V (TT motor 1:48, ~200 rpm)
 POWER_A = list(POWER.keys())[0]
@@ -153,19 +153,19 @@ _FOOT_R = float(np.hypot(FOOT[:, 0] - _FOOT_CX, FOOT[:, 1]).max()) + 1e-6   # ra
 # ---------------------------------------------------------------------------
 # PROFIL SETPOINT  (setpoint tidak harus garis lurus)
 # ---------------------------------------------------------------------------
-PROFILE_KINDS = ["Konstan", "Step", "Kotak", "Tangga", "Segitiga", "Sinus", "Chirp", "PRBS", "Kustom"]
+PROFILE_KINDS = ["Constant", "Step", "Square", "Staircase", "Triangle", "Sine", "Chirp", "PRBS", "Custom"]
 PROFILE_HELP = {
-    "Konstan": "setpoint tetap = nilai slider",
-    "Step": "loncat +Amp pada t = t0",
-    "Kotak": "gelombang kotak  +-Amp, periode T",
-    "Tangga": "anak tangga 0,+1,+2,+1,0,-1,-2,-1 x Amp/2, tiap T detik",
-    "Segitiga": "gelombang segitiga +-Amp, periode T",
-    "Sinus": "sinus +-Amp, periode T",
-    "Chirp": "sinus +-Amp, frekuensi naik 0,03 -> 0,5 Hz selama T detik",
-    "PRBS": "acak biner +-Amp, lebar bit T detik (untuk identifikasi)",
-    "Kustom": "dari berkas CSV (kolom: waktu[s], setpoint[cm])",
+    "Constant": "fixed setpoint = slider value",
+    "Step": "jump +Amp at t = t0",
+    "Square": "square wave +-Amp, period T",
+    "Staircase": "steps 0,+1,+2,+1,0,-1,-2,-1 x Amp/2, every T seconds",
+    "Triangle": "triangle wave +-Amp, period T",
+    "Sine": "sine +-Amp, period T",
+    "Chirp": "sine +-Amp, frequency rising 0.03 -> 0.5 Hz over T seconds",
+    "PRBS": "binary random +-Amp, bit width T seconds (for identification)",
+    "Custom": "from CSV file (columns: time[s], setpoint[cm])",
 }
-DEFAULT_PROF = dict(kind="Konstan", amp=4.0, period=16.0, t0=3.0, f0=0.03, f1=0.5, seed=3, custom=None)
+DEFAULT_PROF = dict(kind="Constant", amp=4.0, period=16.0, t0=3.0, f0=0.03, f1=0.5, seed=3, custom=None)
 SP_MIN, SP_MAX = 6.0, 38.0            # batas setpoint [cm] (jarak sensor tegak lurus, dipotong 40 cm oleh firmware)
 _PRBS_CACHE = {}
 
@@ -185,7 +185,7 @@ def setpoint_series(prof, base, t):
     """setpoint [cm] pada waktu t (skalar atau larik) untuk profil 'prof' dan nilai dasar 'base' [cm]."""
     prof = prof or DEFAULT_PROF
     t = np.atleast_1d(np.asarray(t, float))
-    kind = prof.get("kind", "Konstan")
+    kind = prof.get("kind", "Constant")
     A = float(prof.get("amp", 4.0))
     Tp = max(float(prof.get("period", 16.0)), 1e-3)
     tau = t - float(prof.get("t0", 3.0))
@@ -193,14 +193,14 @@ def setpoint_series(prof, base, t):
     y = np.zeros_like(t)
     if kind == "Step":
         y = np.where(on, A, 0.0)
-    elif kind == "Kotak":
+    elif kind == "Square":
         y = np.where(on, A * np.where(np.sin(2 * math.pi * tau / Tp) >= 0, 1.0, -1.0), 0.0)
-    elif kind == "Tangga":
+    elif kind == "Staircase":
         lev = np.array([0, 1, 2, 1, 0, -1, -2, -1], float) * A / 2.0
         y = np.where(on, lev[np.floor(np.maximum(tau, 0) / Tp).astype(int) % 8], 0.0)
-    elif kind == "Segitiga":
+    elif kind == "Triangle":
         y = np.where(on, A * _tri(np.maximum(tau, 0) / Tp), 0.0)
-    elif kind == "Sinus":
+    elif kind == "Sine":
         y = np.where(on, A * np.sin(2 * math.pi * np.maximum(tau, 0) / Tp), 0.0)
     elif kind == "Chirp":
         f0, f1 = float(prof.get("f0", 0.03)), float(prof.get("f1", 0.5))
@@ -212,7 +212,7 @@ def setpoint_series(prof, base, t):
         s = _prbs(prof.get("seed", 3))
         idx = np.clip(np.floor(np.maximum(tau, 0) / Tp).astype(int), 0, len(s) - 1)
         y = np.where(on, A * s[idx], 0.0)
-    elif kind == "Kustom" and prof.get("custom") is not None:
+    elif kind == "Custom" and prof.get("custom") is not None:
         ct, cy = prof["custom"]
         return np.clip(np.interp(t, ct, cy), SP_MIN, SP_MAX)
     return np.clip(float(base) + y, SP_MIN, SP_MAX)
@@ -337,7 +337,7 @@ class Sim:
         lost = P.get("lost", True)
         if self.esc_n > 0:
             self.esc_n -= 1
-            self.mode = "MUNDUR (lepas)"
+            self.mode = "REVERSE (lost)"
             uL, uR = -0.5, -0.8
             self.iTerm = 0.0
             self.turning = False; self.lost_n = 0
@@ -349,7 +349,7 @@ class Sim:
             if (self.fFilt > P["front_th"] + 10.0 and self.dFilt < P["lost_th"]) or self.turn_n > 100:
                 self.turning = False
                 self.iTerm = 0.0
-            self.mode = "BELOK (depan terhalang)"
+            self.mode = "TURN (front blocked)"
             uL, uR = wall * P["turn"], -wall * P["turn"]
             self.iTerm = 0.0
             self.lost_n = 0
@@ -358,7 +358,7 @@ class Sim:
             self.lost_n += 1
             v0 = R_WHEEL * K6 * self._duty(base) * POWER[P["power"]]["vmot"] / 6.0
             nfwd = int(P["lost_fwd"] / max(v0 * Ts, 1e-3))
-            self.mode = "DINDING HILANG (busur)"
+            self.mode = "WALL LOST (arc)"
             if self.lost_n < nfwd:
                 uL = uR = base
             else:
@@ -556,10 +556,10 @@ def zn_search(P, log=None, kp_start=0.004, kp_max=3.0):
 
 
 ZN_RULES = {
-    "ZN klasik": (0.60, 0.50, 0.125),
+    "ZN classic": (0.60, 0.50, 0.125),
     "ZN some overshoot": (0.33, 0.50, 1 / 3),
     "ZN no overshoot": (0.20, 0.50, 1 / 3),
-    "ZN modifikasi (saran)": (0.33, 2.0, 1 / 3),
+    "ZN modified (recommended)": (0.33, 2.0, 1 / 3),
 }
 
 
@@ -582,7 +582,7 @@ def step_test(P, dref=5.0, T=26.0, t_step=4.0):
     for _ in range(int(T / DT)):
         s.step()
         if s.collisions:
-            return dict(result="Tabrak", os=None, ts=s.t - t_step, osc=None)
+            return dict(result="Collision", os=None, ts=s.t - t_step, osc=None)
     t = np.array(s.hist["t"]); y = np.array(s.hist["dtrue"])
     y0 = y[(t > t_step - 1.0) & (t <= t_step)].mean()
     final = y[t > T - 3.0].mean()
@@ -590,7 +590,7 @@ def step_test(P, dref=5.0, T=26.0, t_step=4.0):
     tt, yy = t[m], y[m]
     rise = final - y0
     if abs(rise) < 0.5 * abs(dref):
-        return dict(result="Galat", os=None, ts=T - t_step, osc=None)
+        return dict(result="Error", os=None, ts=T - t_step, osc=None)
     os_ = max(0.0, (yy.max() - final) / rise * 100.0) if rise > 0 else max(0.0, (final - yy.min()) / -rise * 100.0)
     band = max(0.05 * abs(rise), 0.25)
     out = np.where(np.abs(yy - final) > band)[0]
@@ -599,7 +599,7 @@ def step_test(P, dref=5.0, T=26.0, t_step=4.0):
     e = e[np.abs(e) > 0.1 * abs(dref)]
     osc = int(np.sum(np.diff(np.sign(e)) != 0) // 2) if len(e) > 2 else 0
     tail = np.abs(y[t > T - 3.0] - final).max()
-    res = "Stabil" if (tail < 0.25 * abs(dref) and ts < T - t_step - 2.0) else "Osilasi"
+    res = "Stable" if (tail < 0.25 * abs(dref) and ts < T - t_step - 2.0) else "Oscillation"
     return dict(result=res, os=os_, ts=ts, osc=osc, t=(t - t_step).tolist(), y=y.tolist(), sp0=sp0, dref=dref)
 
 

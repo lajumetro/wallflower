@@ -21,7 +21,7 @@ Robot wall follower ESP32: aplikasi desktop (kontrol robot lewat WiFi + simulasi
 ## Pakai
 
 1. Upload firmware ke ESP32 (lihat `firmware/README.md`).
-2. Nyalakan robot, sambungkan WiFi laptop ke **WallFollower** (sandi `12345678`).
+2. Nyalakan robot, sambungkan ke WiFi **WallFollower**.
 3. Klik dua kali `Jalankan GUI.bat` → **Sambungkan** → **Terapkan ke robot** → **Jalankan**.
    **STOP DARURAT** atau tombol Esc menghentikan robot.
 

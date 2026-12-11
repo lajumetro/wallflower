@@ -96,7 +96,7 @@ class _EraseBg(Rectangle):
     Dipakai untuk menghapus gambar lama sebelum digambar ulang parsial; region() = area yang juga di-blit."""
 
     def __init__(self, ax, label=None, pad_pt=(0.0, 0.0)):
-        super().__init__((0, 0), 1, 1, transform=IdentityTransform(), fc="white", ec="none", zorder=-5, clip_on=False)
+        super().__init__((0, 0), 1, 1, transform=IdentityTransform(), fc=T_BG, ec="none", zorder=-5, clip_on=False)
         self._ax, self._label, self._pad = ax, label, pad_pt
         ax.add_patch(self)
         ax._erase = self
@@ -148,6 +148,7 @@ class FastButton(Button):
     def __init__(self, *a, redraw=None, **k):
         super().__init__(*a, **k)
         self._rd = redraw
+        self.label.set_color(T_INK)
         for sp_ in self.ax.spines.values():
             sp_.set_edgecolor(T_EDGE)
 
@@ -167,6 +168,7 @@ class FastTextBox(TextBox):
     def __init__(self, *a, redraw=None, **k):
         super().__init__(*a, **k)
         self._rd = redraw
+        self.text_disp.set_color(T_INK)
         _EraseBg(self.ax, self.label)                     # label (di kiri kotak) ikut dihapus + digambar ulang bersama
 
     def _quiet(self, fn, *a, **k):
@@ -362,13 +364,13 @@ def build_pieces(world, psi):
             else:
                 x0, x1, y0, y1 = cx - T_WALL / 2, cx + T_WALL / 2, cy + a0, cy + a1
             H = H_WALL
-            faces = [([(x0, y0, H), (x1, y0, H), (x1, y1, H), (x0, y1, H)], (0, 0, 1), (0.93, 0.78, 0.57)),
-                     ([(x0, y0, 0), (x1, y0, 0), (x1, y0, H), (x0, y0, H)], (0, -1, 0), (0.80, 0.62, 0.42)),
-                     ([(x0, y1, 0), (x1, y1, 0), (x1, y1, H), (x0, y1, H)], (0, 1, 0), (0.70, 0.54, 0.36))]
+            faces = [([(x0, y0, H), (x1, y0, H), (x1, y1, H), (x0, y1, H)], (0, 0, 1), (0.72, 0.62, 0.47)),
+                     ([(x0, y0, 0), (x1, y0, 0), (x1, y0, H), (x0, y0, H)], (0, -1, 0), (0.60, 0.48, 0.34)),
+                     ([(x0, y1, 0), (x1, y1, 0), (x1, y1, H), (x0, y1, H)], (0, 1, 0), (0.52, 0.42, 0.30))]
             if (not horiz) or i == 0:
-                faces.append(([(x0, y0, 0), (x0, y1, 0), (x0, y1, H), (x0, y0, H)], (-1, 0, 0), (0.64, 0.49, 0.32)))
+                faces.append(([(x0, y0, 0), (x0, y1, 0), (x0, y1, H), (x0, y0, H)], (-1, 0, 0), (0.48, 0.38, 0.26)))
             if (not horiz) or i == n - 1:
-                faces.append(([(x1, y0, 0), (x1, y1, 0), (x1, y1, H), (x1, y0, H)], (1, 0, 0), (0.64, 0.49, 0.32)))
+                faces.append(([(x1, y0, 0), (x1, y1, 0), (x1, y1, H), (x1, y0, H)], (1, 0, 0), (0.48, 0.38, 0.26)))
             near = proj((x0 + x1) / 2, (y0 + y1) / 2, H / 2, psi)
             for v, nn, col in faces:
                 if np.dot(nn, tc) <= 1e-6:
@@ -390,27 +392,33 @@ import textwrap
 
 from matplotlib.patches import Rectangle
 
-LAYOUT_TRACKS = ["Labirin - start 1", "Labirin - start 2", "Lintasan lurus (uji ZN)"]
-TRACK_LABELS = {"Labirin 1": LAYOUT_TRACKS[0], "Labirin 2": LAYOUT_TRACKS[1], "Lurus (uji ZN)": LAYOUT_TRACKS[2]}
+LAYOUT_TRACKS = ["Maze - start 1", "Maze - start 2", "Straight track (ZN test)"]
+TRACK_LABELS = {"Maze 1": LAYOUT_TRACKS[0], "Maze 2": LAYOUT_TRACKS[1], "Straight (ZN test)": LAYOUT_TRACKS[2]}
 _PW = list(POWER.keys())
-POWER_LABELS = {"A 7,4V": _PW[0], "B 4S": _PW[1], "C 3S": _PW[2]}
-RULE_LABELS = {"ZN klasik": "ZN klasik", "Some overshoot": "ZN some overshoot",
-               "No overshoot": "ZN no overshoot", "Modifikasi (saran)": "ZN modifikasi (saran)"}
+POWER_LABELS = {"A 7.4V": _PW[0], "B 4S": _PW[1], "C 3S": _PW[2]}
+RULE_LABELS = {"ZN classic": "ZN classic", "Some overshoot": "ZN some overshoot",
+               "No overshoot": "ZN no overshoot", "Modified (recommended)": "ZN modified (recommended)"}
 # ---- tema (sama dengan tab Kontrol Robot di wallfollower_app.py)
-T_BG, T_EDGE, T_INK, T_MUTED = "#EEF0F3", "#DCE0E6", "#111827", "#4B5563"
-B_DEF, B_HOV = "#F1F3F6", "#E3E7EC"                 # tombol biasa
-B_PRI, B_OK, B_WARN = "#D2ECE7", "#DDF1E4", "#FBE7D6"  # aksi utama / terapkan / hati-hati
-C_TOG = "#CDE9E3"                                   # sakelar aktif
-C_ON, C_OFF, C_HOV = "#0F766E", B_DEF, B_HOV
+T_BG, T_EDGE, T_INK, T_MUTED = "#14171B", "#2C333B", "#E4E7EA", "#9AA3AD"
+T_SURFACE, T_SOFT = "#1B2025", "#22282E"
+B_DEF, B_HOV = "#262C33", "#303740"                 # tombol biasa
+B_PRI, B_OK, B_WARN = "#20302E", "#1E2F24", "#332B1D"  # aksi utama / terapkan / hati-hati
+C_TOG = "#2E4E49"                                   # sakelar aktif
+C_ON, C_OFF, C_HOV = "#57A89D", B_DEF, B_HOV
+BTN_INK = "#14181C"
+C_MEAS, C_TRUE, C_SP, C_GOOD = "#6C93B5", "#8C949E", "#C97A7A", "#6FA37F"
+C_ALT, C_OLD, C_BAD = "#C97A7A", "#7E8791", "#E08585"
 TOG_ON, TOG_OFF = "●  ", "○  "           # tanda sakelar nyala / mati
 
 
 def _apply_theme():
     plt.rcParams.update({
-        "font.family": ["Segoe UI", "DejaVu Sans"],
+        "font.family": ["Bahnschrift", "DejaVu Sans"],
         "font.monospace": ["Consolas", "DejaVu Sans Mono"],
         "text.color": T_INK, "axes.labelcolor": T_MUTED, "axes.edgecolor": T_EDGE, "axes.titlecolor": T_INK,
         "xtick.color": T_MUTED, "ytick.color": T_MUTED, "grid.color": T_EDGE,
+        "axes.facecolor": T_SURFACE, "figure.facecolor": T_BG, "savefig.facecolor": T_BG,
+        "legend.facecolor": T_SURFACE, "legend.edgecolor": T_EDGE,
     })
 
 
@@ -421,8 +429,8 @@ def build_app():
     P = default_params()                  # bawaan: dinding kanan, 15 cm, v0 = 0,20 m/s, PID hasil identifikasi
     link = MatlabLink()
     S = dict(world=World("labirin"), track=LAYOUT_TRACKS[0], follow=True, zoom=0.55, speed=1.0,
-             p_only=False, Ku=None, Pu=None, status="Siap. Geser slider atau tekan tombol.",
-             trail=deque(maxlen=6000), acc=0.0, rule="ZN modifikasi (saran)", running=True, W=1.0,
+             p_only=False, Ku=None, Pu=None, status="Ready. Move a slider or press a button.",
+             trail=deque(maxlen=6000), acc=0.0, rule="ZN modified (recommended)", running=True, W=1.0,
              t0=0.0, col0=0, logged=False)
     sim = Sim(S["world"], P)
     widgets = []
@@ -452,7 +460,7 @@ def build_app():
     fig = plt.figure(figsize=(13.2, 7.1))
     redraw = make_redraw(fig)
     try:
-        fig.canvas.manager.set_window_title("wallflower - Simulasi 3D rev12 - PID, setpoint dinamis, identifikasi, MATLAB")
+        fig.canvas.manager.set_window_title("wallflower - 3D Simulation rev12 - PID, dynamic setpoint, identification, MATLAB")
     except Exception:  # noqa
         pass
     fig.patch.set_facecolor(T_BG)
@@ -460,62 +468,62 @@ def build_app():
     ax_bg.set_xlim(0, 1); ax_bg.set_ylim(0, 1); ax_bg.axis("off")
 
     def panel(x, y, w, h, title):
-        ax_bg.add_patch(Rectangle((x, y), w, h, fc="white", ec=T_EDGE, lw=0.8))
+        ax_bg.add_patch(Rectangle((x, y), w, h, fc=T_SURFACE, ec=T_EDGE, lw=0.8))
         ax_bg.text(x + 0.007, y + h - 0.010, title, fontsize=9.5, fontweight="bold", color=T_INK, va="top")
 
     def label(x, y, t, fs=7.6, color=T_MUTED):
         ax_bg.text(x, y, t, fontsize=fs, color=color, va="top")
 
     # kolom kiri
-    panel(0.005, 0.490, 0.558, 0.505, "Pandangan 3D   (biru = jejak robot;  hijau / oranye / ungu = sinar sensor kiri / depan / kanan)")
-    panel(0.005, 0.255, 0.558, 0.227, "Grafik respons")
-    panel(0.005, 0.006, 0.558, 0.241, "Riwayat percobaan (klik baris = muat parameter)")
+    panel(0.005, 0.490, 0.558, 0.505, "3D view (blue = robot trail; green / orange / purple = left / front / right sensor rays)")
+    panel(0.005, 0.255, 0.558, 0.227, "Response plots")
+    panel(0.005, 0.006, 0.558, 0.241, "Experiment history (click a row = load parameters)")
     # kolom tengah
     XM, WM = 0.569, 0.212
-    panel(XM, 0.762, WM, 0.233, "Lintasan & mode")
-    panel(XM, 0.554, WM, 0.201, "Parameter PID")
+    panel(XM, 0.762, WM, 0.233, "Track & mode")
+    panel(XM, 0.554, WM, 0.201, "PID parameters")
     panel(XM, 0.206, WM, 0.340, "Ziegler-Nichols")
-    panel(XM, 0.006, WM, 0.192, "Kontrol")
+    panel(XM, 0.006, WM, 0.192, "Control")
     # kolom kanan
     XR, WR = 0.787, 0.208
-    panel(XR, 0.585, WR, 0.410, "Parameter simulasi")
-    panel(XR, 0.256, WR, 0.321, "Tampilan")
+    panel(XR, 0.585, WR, 0.410, "Simulation parameters")
+    panel(XR, 0.256, WR, 0.321, "Display")
     panel(XR, 0.006, WR, 0.242, "Status")
 
     ax = fig.add_axes([0.011, 0.496, 0.546, 0.469])
-    ax.set_facecolor("#dfe3ea")
+    ax.set_facecolor("#1A1F24")
     ax.set_xticks([]); ax.set_yticks([])
     ax.set_aspect("equal", adjustable="box")
     ax_d = fig.add_axes([0.050, 0.290, 0.228, 0.124])
     ax_u = fig.add_axes([0.332, 0.290, 0.224, 0.124])
 
-    floor = Polygon([[0, 0]] * 4, closed=True, fc="#c9cdd6", ec="none", zorder=1, animated=True)
+    floor = Polygon([[0, 0]] * 4, closed=True, fc="#232A30", ec="none", zorder=1, animated=True)
     ax.add_patch(floor)
-    grid = LineCollection([], colors="#b6bbc6", linewidths=0.6, zorder=1.5, animated=True)
+    grid = LineCollection([], colors="#2B333B", linewidths=0.6, zorder=1.5, animated=True)
     ax.add_collection(grid)
     far = PolyCollection([], zorder=2, linewidths=0.3, animated=True)
     near = PolyCollection([], zorder=6, linewidths=0.3, animated=True)
     ax.add_collection(far); ax.add_collection(near)
-    trail_ln, = ax.plot([], [], color="#1f6fd0", lw=1.6, zorder=3, animated=True)
+    trail_ln, = ax.plot([], [], color="#6C93B5", lw=1.6, zorder=3, animated=True)
     rob = PolyCollection([], zorder=4, linewidths=0.3 if ROBOT_ANTIALIAS else 0.0,
                          antialiaseds=ROBOT_ANTIALIAS, animated=True)       # robot 3D (mesh CAD)
     ax.add_collection(rob)
     ax.set_aspect("equal", adjustable="box")
-    ray_cols = {"left": "#12b34a", "front": "#f08c00", "right": "#8e44ad"}
+    ray_cols = {"left": "#6FA37F", "front": "#C39A5E", "right": "#7E93B8"}
     rays = {k: ax.plot([], [], color=c, lw=1.6, zorder=5, solid_capstyle="round", animated=True)[0]
             for k, c in ray_cols.items()}
     hits = {k: ax.plot([], [], "o", color=c, ms=4, zorder=5, animated=True)[0] for k, c in ray_cols.items()}
     title = ax.text(0.012, 0.985, "", transform=ax.transAxes, va="top", fontsize=8.5, zorder=10, animated=True,
-                    bbox=dict(boxstyle="round", fc="white", ec="#999", alpha=0.88))
+                    bbox=dict(boxstyle="round", fc=T_SURFACE, ec=T_EDGE, alpha=0.88))
 
-    (ln_d,) = ax_d.plot([], [], color="#1f6fd0", lw=1.4, label="terukur (filter)", animated=True)
-    (ln_dt,) = ax_d.plot([], [], color="#888", lw=1.0, label="jarak nyata", animated=True)
-    (ln_sp,) = ax_d.plot([], [], color="#d62728", lw=1.2, ls="--", label="setpoint", animated=True)
-    ax_d.set_title("Jarak sensor ke dinding [cm]  vs  waktu [s]", fontsize=8)
+    (ln_d,) = ax_d.plot([], [], color="#6C93B5", lw=1.4, label="measured (filtered)", animated=True)
+    (ln_dt,) = ax_d.plot([], [], color="#8C949E", lw=1.0, label="actual distance", animated=True)
+    (ln_sp,) = ax_d.plot([], [], color="#C97A7A", lw=1.2, ls="--", label="setpoint", animated=True)
+    ax_d.set_title("Sensor-to-wall distance [cm] vs time [s]", fontsize=8)
     ax_d.set_xlim(-15, 0); ax_d.set_ylim(0, 40)
     ax_d.legend(loc="upper left", fontsize=6.5, ncol=3, handlelength=1.5); ax_d.grid(alpha=0.3); ax_d.tick_params(labelsize=7)
-    (ln_u,) = ax_u.plot([], [], color="#2ca02c", lw=1.3, animated=True)
-    ax_u.set_title("Keluaran PID u (+ = belok menjauhi dinding)  vs  waktu [s]", fontsize=8)
+    (ln_u,) = ax_u.plot([], [], color="#6FA37F", lw=1.3, animated=True)
+    ax_u.set_title("PID output u (+ = turn away from wall) vs time [s]", fontsize=8)
     ax_u.set_xlim(-15, 0); ax_u.set_ylim(-1.1, 1.1)
     ax_u.grid(alpha=0.3); ax_u.tick_params(labelsize=7)
 
@@ -526,7 +534,7 @@ def build_app():
         a.set_xticks([]); a.set_yticks([]); a.set_xlim(0, 1); a.set_ylim(0, 1); a.set_navigate(False)
         for sp_ in a.spines.values():
             sp_.set_visible(False)
-        a.set_facecolor("white")
+        a.set_facecolor(T_SURFACE)
         return a.text((tx - rect[0]) / rect[2], (ty - rect[1]) / rect[3], "", fontsize=7.6, family="monospace",
                       va="top", animated=True, clip_on=True, **kw)
 
@@ -627,13 +635,13 @@ def build_app():
     def live_osc():
         t = np.array(sim.hist["t"]); d = np.array(sim.hist["dtrue"]) - np.array(sim.hist["sp"])
         if len(t) < 40:
-            return "osilasi: (data belum cukup)"
+            return "oscillation: (not enough data)"
         m = t > t[-1] - 14
         tt, dd = t[m], d[m]
         zc = [tt[i] for i in range(1, len(dd)) if dd[i - 1] < 0 <= dd[i]]
         amp = (dd.max() - dd.min()) / 2
         per = f"{np.mean(np.diff(zc)):.2f} s" if len(zc) >= 3 else "-"
-        return f"osilasi: A={amp:4.1f} cm  T={per}"
+        return f"oscillation: A={amp:4.1f} cm  T={per}"
 
     def eff_gains():
         return (P["kp"], 0.0, 0.0) if S["p_only"] else (P["kp"], P["ki"], P["kd"])
@@ -649,10 +657,10 @@ def build_app():
             ln_sp.set_data(tr, np.array(h["sp"])[m])
             ln_u.set_data(tr, np.array(h["u"])[m])
         kp, ki, kd = eff_gains()
-        Ti = f"{kp / ki:.2f} s" if ki > 1e-9 else "tak hingga"
+        Ti = f"{kp / ki:.2f} s" if ki > 1e-9 else "infinite"
         Td = kd / kp if kp > 1e-9 else 0.0
         t_pid.set_text(f"Ki=Kp/Ti, Kd=Kp*Td\nTi = {Ti}    Td = {Td:.3f} s")
-        zn = f"Ku = {S['Ku']:.4f}   Pu = {S['Pu']:.2f} s" if S["Ku"] else "Ku / Pu : belum dicari"
+        zn = f"Ku = {S['Ku']:.4f}   Pu = {S['Pu']:.2f} s" if S["Ku"] else "Ku / Pu: not found yet"
         t_zn.set_text(zn + "\n" + live_osc())
         ks = math.sin(P["ang"]) if P["ksens"] is None else P["ksens"]
         msg = S["status"] + (f"  [{RUNNER.elapsed():.0f} s]" if RUNNER.busy else "")
@@ -660,13 +668,13 @@ def build_app():
         t_stat.set_text(
             f"t = {sim.t:6.1f} s  mode: {sim.mode.split(' (')[0]}\n"
             f"d_filter = {sim.dFilt:5.1f} cm  sp={sim.sp_now:4.1f}\n"
-            f"depan    = {min(sim.fFilt, 999):5.1f} cm\n"
-            f"u = {sim.u:+.3f}   tabrakan = {sim.collisions}\n"
-            f"RMS galat = {sim.rms:4.2f} cm  maks {sim.max_err:4.1f}\n"
+            f"front    = {min(sim.fFilt, 999):5.1f} cm\n"
+            f"u = {sim.u:+.3f}   collisions = {sim.collisions}\n"
+            f"RMS error = {sim.rms:4.2f} cm  max {sim.max_err:4.1f}\n"
             f"Kp={kp:.4f} Ki={ki:.4f} Kd={kd:.4f}\n"
             f"K sens={ks:.3f}  v0={v0_of_base(P['base'], P['power']):.2f} m/s\n"
-            f"setpoint: {P['prof'].get('kind', 'Konstan')}\n" + st)
-        title.set_text(f"{S['track']}  |  dinding {'KIRI' if P['wall'] > 0 else 'KANAN'}  |  daya {P['power'][:1]}")
+            f"setpoint: {P['prof'].get('kind', 'Constant')}\n" + st)
+        title.set_text(f"{S['track']}  |  wall {'LEFT' if P['wall'] > 0 else 'RIGHT'}  |  power {P['power'][:1]}")
 
     def flash_status(msg):
         """pesan status langsung tampil pada frame animasi berikutnya (<= 33 ms), tanpa redraw penuh."""
@@ -675,9 +683,9 @@ def build_app():
     def job(name, msg, work, done):
         """jalankan 'work' (hitung berat, TANPA menyentuh matplotlib) di thread; 'done(hasil)' dijalankan di thread GUI."""
         def fail(e):
-            S["status"] = f"{name} gagal: {e}"
+            S["status"] = f"{name} failed: {e}"
         if not RUNNER.run(name, work, done, fail):
-            S["status"] = f"Masih menjalankan '{RUNNER.busy}' ({RUNNER.elapsed():.0f} s). Tunggu sebentar."
+            S["status"] = f"Still running '{RUNNER.busy}' ({RUNNER.elapsed():.0f} s). Please wait."
             return False
         S["status"] = msg
         return True
@@ -691,7 +699,7 @@ def build_app():
         s.drawon = False                                  # tanpa draw_idle() penuh; gambar ulang slider saja (di bawah)
         _EraseBg(a, s.label, pad_pt=(7.0, 3.0))           # Slider memakai axis off + handle melebar -> hapus gambar lama
         tb = FastTextBox(fig.add_axes([px + pw - 0.050, y - 0.001, 0.044, 0.021]), "", initial=fmt % v0,
-                         color="white", hovercolor="#F7F8FA", redraw=redraw)
+                         color=T_SURFACE, hovercolor=B_HOV, redraw=redraw)
         tb.text_disp.set_fontsize(8)
         lock = {"busy": False}
 
@@ -732,13 +740,13 @@ def build_app():
     s_kp = mk_slider(XM, WM, 0.693, "Kp", 0.0, 0.6, P["kp"], "%.4f")
     s_ki = mk_slider(XM, WM, 0.653, "Ki", 0.0, 0.5, P["ki"], "%.4f")
     s_kd = mk_slider(XM, WM, 0.613, "Kd", 0.0, 0.1, P["kd"], "%.4f")
-    s_base = mk_slider(XR, WR, 0.912, "Kec. dasar", 0.05, 0.95, P["base"], "%.2f")
+    s_base = mk_slider(XR, WR, 0.912, "Base speed", 0.05, 0.95, P["base"], "%.2f")
     s_sp = mk_slider(XR, WR, 0.854, "Setpoint cm", 8.0, 30.0, P["sp"], "%.1f")
     s_noise = mk_slider(XR, WR, 0.796, "Noise cm", 0.0, 1.5, P["noise"], "%.2f")
-    s_bias = mk_slider(XR, WR, 0.738, "Bias motor %", 0.0, 15.0, P["bias"], "%.1f")
-    s_ang = mk_slider(XR, WR, 0.680, "Sudut sensor", 30.0, 80.0, math.degrees(P["ang"]), "%.1f")
-    s_speed = mk_slider(XR, WR, 0.622, "Kec. simulasi", 0.25, 8.0, 1.0, "%.2fx")
-    s_yaw = mk_slider(XR, WR, 0.520, "Putar kamera", 0.0, 360.0, math.degrees(CAM["psi"]), "%.0f")
+    s_bias = mk_slider(XR, WR, 0.738, "Motor bias %", 0.0, 15.0, P["bias"], "%.1f")
+    s_ang = mk_slider(XR, WR, 0.680, "Sensor angle", 30.0, 80.0, math.degrees(P["ang"]), "%.1f")
+    s_speed = mk_slider(XR, WR, 0.622, "Simulation speed", 0.25, 8.0, 1.0, "%.2fx")
+    s_yaw = mk_slider(XR, WR, 0.520, "Rotate camera", 0.0, 360.0, math.degrees(CAM["psi"]), "%.0f")
     s_zoom = mk_slider(XR, WR, 0.465, "Zoom (m)", 0.2, 3.0, S["zoom"], "%.2f")
 
     def on_slider(_=None):
@@ -786,7 +794,7 @@ def build_app():
                 b.color = col; b.hovercolor = C_HOV if k != sel else col
                 b.ax.set_facecolor(col)
                 b.label.set_fontweight("bold" if k == sel else "normal")
-                b.label.set_color("white" if k == sel else T_INK)
+                b.label.set_color(BTN_INK if k == sel else T_INK)
 
         def make(k, rect):
             b = FastButton(fig.add_axes(rect), k, color=C_OFF, hovercolor=C_HOV, redraw=redraw)
@@ -821,14 +829,14 @@ def build_app():
         return b
 
     # --- Lintasan & mode
-    label(XM + 0.008, 0.958, "Lintasan")
+    label(XM + 0.008, 0.958, "Track")
     mk_group(XM + 0.007, 0.906, WM - 0.014, 0.034, list(TRACK_LABELS),
-             "Labirin 1", lambda k: (S.__setitem__("track", TRACK_LABELS[k]), do_reset()))
-    label(XM + 0.008, 0.896, "Sisi dinding yang diikuti")
-    mk_group(XM + 0.007, 0.846, WM - 0.014, 0.034, ["Kiri", "Kanan"], "Kanan",
-             lambda k: (P.__setitem__("wall", 1 if k == "Kiri" else -1), do_reset()))
-    label(XM + 0.008, 0.836, "Daya motor  (A: 7,4V LM2596 | B: 4S | C: 3S 11,1V)")
-    mk_group(XM + 0.007, 0.787, WM - 0.014, 0.034, list(POWER_LABELS), "A 7,4V",
+             "Maze 1", lambda k: (S.__setitem__("track", TRACK_LABELS[k]), do_reset()))
+    label(XM + 0.008, 0.896, "Wall side followed")
+    mk_group(XM + 0.007, 0.846, WM - 0.014, 0.034, ["Left", "Right"], "Right",
+             lambda k: (P.__setitem__("wall", 1 if k == "Left" else -1), do_reset()))
+    label(XM + 0.008, 0.836, "Motor power (A: 7.4V LM2596 | B: 4S | C: 3S 11.1V)")
+    mk_group(XM + 0.007, 0.787, WM - 0.014, 0.034, list(POWER_LABELS), "A 7.4V",
              lambda k: (P.__setitem__("power", POWER_LABELS[k]), new_run()))
 
     # --- Ziegler-Nichols
@@ -837,11 +845,11 @@ def build_app():
 
         def done(res):
             if res is None:
-                S["status"] = "Ku tidak ditemukan (stabil sampai Kp = 4)."
+                S["status"] = "Ku not found (stable up to Kp = 4)."
             else:
                 S["Ku"], S["Pu"] = res
-                S["status"] = f"Ku={res[0]:.4f}, Pu={res[1]:.2f} s. Pilih aturan, lalu tekan Terapkan."
-        job("Cari Ku & Pu", "Mencari Ku & Pu (kontrol P saja, lintasan lurus) ...",
+                S["status"] = f"Ku={res[0]:.4f}, Pu={res[1]:.2f} s. Choose a rule, then press Apply."
+        job("Find Ku & Pu", "Searching Ku & Pu (P control only, straight track) ...",
             lambda: zn_search(Q, log=None, kp_start=0.02, kp_max=4.0), done)
 
     def set_slider(s, v):
@@ -849,7 +857,7 @@ def build_app():
 
     def do_apply(_):
         if not S["Ku"] or not S["Pu"]:
-            S["status"] = "Cari Ku & Pu dulu."
+            S["status"] = "Find Ku & Pu first."
             return
         kp, ki, kd, Ti, Td = zn_gains(S["Ku"], S["Pu"], S["rule"])
         S["p_only"] = False
@@ -860,11 +868,11 @@ def build_app():
         S["status"] = f"{S['rule']}: Kp={kp:.4f}  Ti={Ti:.2f}s  Td={Td:.3f}s"
         sim.iTerm = 0.0
 
-    mk_btn([XM + 0.008, 0.458, WM - 0.016, 0.042], "Cari Ku & Pu  (ZN otomatis)", do_zn, B_PRI)
-    label(XM + 0.008, 0.451, "Aturan penyetelan")
-    mk_group(XM + 0.007, 0.362, WM - 0.014, 0.075, list(RULE_LABELS), "Modifikasi (saran)",
+    mk_btn([XM + 0.008, 0.458, WM - 0.016, 0.042], "Find Ku & Pu (automatic ZN)", do_zn, B_PRI)
+    label(XM + 0.008, 0.451, "Tuning rule")
+    mk_group(XM + 0.007, 0.362, WM - 0.014, 0.075, list(RULE_LABELS), "Modified (recommended)",
              lambda k: S.__setitem__("rule", RULE_LABELS[k]), cols=2)
-    mk_btn([XM + 0.008, 0.312, WM - 0.016, 0.042], "Terapkan ZN ke Kp / Ki / Kd", do_apply, B_OK)
+    mk_btn([XM + 0.008, 0.312, WM - 0.016, 0.042], "Apply ZN to Kp / Ki / Kd", do_apply, B_OK)
 
     class _PT:
         pass
@@ -876,10 +884,10 @@ def build_app():
             P["ki"] = P["kd"] = 0.0
         else:
             P["ki"], P["kd"] = s_ki.val, s_kd.val
-    pbtn = mk_toggle([XM + 0.008, 0.272, WM - 0.016, 0.032], "Hanya P  (ZN manual)", False, _p_cb)
+    pbtn = mk_toggle([XM + 0.008, 0.272, WM - 0.016, 0.032], "P only (manual ZN)", False, _p_cb)
 
     def _set_state(on):
-        pbtn.label.set_text((TOG_ON if on else TOG_OFF) + "Hanya P  (ZN manual)")
+        pbtn.label.set_text((TOG_ON if on else TOG_OFF) + "P only (manual ZN)")
         col = C_TOG if on else C_OFF
         pbtn.color = col; pbtn.hovercolor = col; pbtn.ax.set_facecolor(col)
         redraw(pbtn.ax)
@@ -888,14 +896,14 @@ def build_app():
     # --- Kontrol
     def toggle_run(_):
         S["running"] = not S["running"]
-        b_run.label.set_text("Mulai" if not S["running"] else "Jeda")
+        b_run.label.set_text("Start" if not S["running"] else "Pause")
         redraw(b_run.ax)
-    b_run = mk_btn([XM + 0.008, 0.128, 0.093, 0.032], "Jeda", toggle_run)
+    b_run = mk_btn([XM + 0.008, 0.128, 0.093, 0.032], "Pause", toggle_run)
     mk_btn([XM + 0.111, 0.128, 0.093, 0.032], "Reset", do_reset)
 
     def push(_):
         sim.th += math.radians(25)
-    mk_btn([XM + 0.111, 0.090, 0.093, 0.032], "Dorong 25\u00b0", push, B_WARN)
+    mk_btn([XM + 0.111, 0.090, 0.093, 0.032], "Push 25\u00b0", push, B_WARN)
 
     def do_step(_):
         Q = dict(P, noise=P["noise"])
@@ -904,23 +912,23 @@ def build_app():
         def done(r):
             add_record("Step", r["result"], dref=5.0, os_=r["os"], ts=r["ts"], osc=r["osc"], gains=(kp_, ki_, kd_))
             os_txt = "-" if r["os"] is None else f"{r['os']:.1f}%"
-            S["status"] = f"Uji step: {r['result']}  OS={os_txt}  Ts={r['ts']:.2f}s  Osc={r['osc']}"
-        job("Uji step", "Uji step: setpoint +5 cm pada lintasan lurus ...", lambda: step_test(Q, dref=5.0), done)
-    mk_btn([XM + 0.008, 0.090, 0.093, 0.032], "Uji step PID", do_step, B_PRI)
+            S["status"] = f"Step test: {r['result']}  OS={os_txt}  Ts={r['ts']:.2f}s  Osc={r['osc']}"
+        job("Step test", "Step test: setpoint +5 cm on straight track ...", lambda: step_test(Q, dref=5.0), done)
+    mk_btn([XM + 0.008, 0.090, 0.093, 0.032], "PID step test", do_step, B_PRI)
 
     def print_gain(_):
         kp, ki, kd = eff_gains()
         txt_ = f"float Kp = {kp:.4f}f, Ki = {ki:.4f}f, Kd = {kd:.4f}f;"
         print("\n// salin ke wall_follower_pid.ino\n" + txt_ +
               f"\nfloat baseDuty = {P['base']:.2f}f;\nfloat setpointCm = {P['sp']:.1f}f;")
-        S["status"] = "Gain dicetak di terminal: " + txt_
+        S["status"] = "Gains printed in terminal: " + txt_
 
     def save_png(_):
         name = datetime.datetime.now().strftime("wallfollower_%Y%m%d_%H%M%S.png")
         snapshot(name, dpi=110)
-        S["status"] = f"Gambar disimpan: {name}"
-    mk_btn([XM + 0.008, 0.052, 0.093, 0.032], "Cetak gain", print_gain)
-    mk_btn([XM + 0.111, 0.052, 0.093, 0.032], "Simpan PNG", save_png)
+        S["status"] = f"Image saved: {name}"
+    mk_btn([XM + 0.008, 0.052, 0.093, 0.032], "Print gains", print_gain)
+    mk_btn([XM + 0.111, 0.052, 0.093, 0.032], "Save PNG", save_png)
 
     def apply_gains(kp, ki, kd):
         S["p_only"] = False
@@ -930,7 +938,7 @@ def build_app():
         P["kp"], P["ki"], P["kd"] = kp, ki, kd
         sim.iTerm = 0.0
         new_run()
-        S["status"] = f"PID dipasang: Kp={kp:.4f} Ki={ki:.4f} Kd={kd:.4f}"
+        S["status"] = f"PID applied: Kp={kp:.4f} Ki={ki:.4f} Kd={kd:.4f}"
 
     def open_panel2(_=None):
         f2 = S.get("fig2")
@@ -941,15 +949,15 @@ def build_app():
                    flash=flash_status, link=link)
         S["fig2"] = build_panel2(ctx)
         plt.show(block=False)
-    mk_btn([XM + 0.008, 0.012, WM - 0.016, 0.032], "Panel Setpoint / Identifikasi / MATLAB  >>", open_panel2, B_PRI, fs=8)
+    mk_btn([XM + 0.008, 0.012, WM - 0.016, 0.032], "Setpoint / Identification / MATLAB panel >>", open_panel2, B_PRI, fs=8)
 
     # --- Tampilan
     def _follow(on):
         S["follow"] = on; apply_limits()
-    mk_toggle([XR + 0.008, 0.405, WR - 0.016, 0.033], "Kamera ikut robot", True, _follow)
-    mk_toggle([XR + 0.008, 0.362, WR - 0.016, 0.033], "Tikungan luar (busur)", True, lambda on: (P.__setitem__("lost", on), new_run()))
-    mk_toggle([XR + 0.008, 0.319, WR - 0.016, 0.033], "Anti-macet (mundur)", True, lambda on: (P.__setitem__("escape", on), new_run()))
-    mk_toggle([XR + 0.008, 0.276, WR - 0.016, 0.033], "K sensor = 0,707 (lama)", False,
+    mk_toggle([XR + 0.008, 0.405, WR - 0.016, 0.033], "Camera follows robot", True, _follow)
+    mk_toggle([XR + 0.008, 0.362, WR - 0.016, 0.033], "Outer corner (arc)", True, lambda on: (P.__setitem__("lost", on), new_run()))
+    mk_toggle([XR + 0.008, 0.319, WR - 0.016, 0.033], "Anti-stuck (reverse)", True, lambda on: (P.__setitem__("escape", on), new_run()))
+    mk_toggle([XR + 0.008, 0.276, WR - 0.016, 0.033], "K sensor = 0.707 (old)", False,
               lambda on: (P.__setitem__("ksens", 0.707 if on else None), new_run()))
 
     # ------------------------------------------------------------------ riwayat percobaan
@@ -957,24 +965,24 @@ def build_app():
     h_art = []
     ax_h = fig.add_axes([0.010, 0.010, 0.548, 0.196])
     ax_h.set_xlim(0, 1); ax_h.set_ylim(ROWS + 1, 0)
-    ax_h.set_xticks([]); ax_h.set_yticks([]); ax_h.set_facecolor("white")       # latar putih buram (bukan axis off)
+    ax_h.set_xticks([]); ax_h.set_yticks([]); ax_h.set_facecolor(T_SURFACE)       # latar putih buram (bukan axis off)
     for sp_ in ax_h.spines.values():
         sp_.set_visible(False)
-    HCOLS = [("#", 0.025, "center"), ("Jenis", 0.065, "left"), ("Kp", 0.235, "right"), ("Ki", 0.345, "right"),
+    HCOLS = [("#", 0.025, "center"), ("Type", 0.065, "left"), ("Kp", 0.235, "right"), ("Ki", 0.345, "right"),
              ("Kd", 0.455, "right"), ("dRef", 0.545, "right"), ("OS%", 0.635, "right"), ("Ts", 0.725, "right"),
-             ("Osc", 0.795, "right"), ("Hasil", 0.835, "left")]
+             ("Osc", 0.795, "right"), ("Result", 0.835, "left")]
     ax_sc = fig.add_axes([0.33, 0.2255, 0.128, 0.020])           # axes kecil untuk teks "a-b / n (scroll)"
     ax_sc.set_xticks([]); ax_sc.set_yticks([]); ax_sc.set_xlim(0, 1); ax_sc.set_ylim(0, 1); ax_sc.set_navigate(False)
     for sp_ in ax_sc.spines.values():
         sp_.set_visible(False)
-    ax_sc.set_facecolor("white")
-    t_scroll = ax_sc.text(1.0, 0.5, "", fontsize=7.6, color="#666", ha="right", va="center")
+    ax_sc.set_facecolor(T_SURFACE)
+    t_scroll = ax_sc.text(1.0, 0.5, "", fontsize=7.6, color=T_MUTED, ha="right", va="center")
 
     # artist tabel dibuat SEKALI lalu dipakai ulang (dulu: hapus + buat ~80 teks setiap refresh)
     for name, x, ha in HCOLS:
         ax_h.text(x, 0.5, name, ha=ha, va="center", fontsize=8, family="monospace", fontweight="bold", color=T_INK)
     ax_h.plot([0, 1], [1.0, 1.0], color=T_EDGE, lw=0.8)
-    h_sel = ax_h.add_patch(Rectangle((0, 1), 1, 1, fc="#E1F1EE", ec="none", zorder=0, visible=False))
+    h_sel = ax_h.add_patch(Rectangle((0, 1), 1, 1, fc="#243A37", ec="none", zorder=0, visible=False))
     h_cells = [[ax_h.text(x, r + 1.5, "", ha=ha, va="center", fontsize=8, family="monospace", visible=False)
                 for (name, x, ha) in HCOLS] for r in range(ROWS)]
 
@@ -997,14 +1005,14 @@ def build_app():
                     "-" if h["dref"] is None else f"{h['dref']:.0f}",
                     "-" if h["os"] is None else f"{h['os']:.1f}",
                     f"{h['ts']:.2f}", "-" if h["osc"] is None else str(h["osc"]), h["result"]]
-            good = h["result"] in ("Sukses", "Stabil")
+            good = h["result"] in ("Success", "Stable")
             for (name, x, ha), t_, v in zip(HCOLS, row, vals):
                 t_.set_text(v); t_.set_visible(True)
-                if name == "Hasil":
-                    t_.set_color("#1b8a2f" if good else "#c0282d"); t_.set_fontweight("bold")
+                if name == "Result":
+                    t_.set_color(C_GOOD if good else C_BAD); t_.set_fontweight("bold")
                 else:
-                    t_.set_color("#222")
-        t_scroll.set_text(f"{off + 1 if n else 0}-{off + min(ROWS, n - off)} / {n}  (scroll)" if n else "kosong")
+                    t_.set_color(T_INK)
+        t_scroll.set_text(f"{off + 1 if n else 0}-{off + min(ROWS, n - off)} / {n}  (scroll)" if n else "empty")
         redraw(ax_h, ax_sc)
 
     def add_record(kind, result, dref=None, os_=None, ts=0.0, osc=None, gains=None):
@@ -1023,7 +1031,7 @@ def build_app():
             set_slider(s_, v)
         P["kp"], P["ki"], P["kd"] = h["kp"], h["ki"], h["kd"]
         HS["sel"] = idx
-        S["status"] = f"Dimuat #{idx + 1}: Kp={h['kp']:.4f} Ki={h['ki']:.4f} Kd={h['kd']:.4f}"
+        S["status"] = f"Loaded #{idx + 1}: Kp={h['kp']:.4f} Ki={h['ki']:.4f} Kd={h['kd']:.4f}"
         refresh_hist()
 
     def on_click(ev):
@@ -1041,7 +1049,7 @@ def build_app():
     def clear_hist(_):
         HIST.clear(); HS["off"] = 0; HS["sel"] = None
         refresh_hist()
-    mk_btn([0.468, 0.2225, 0.088, 0.022], "Hapus riwayat", clear_hist, fs=7.5)
+    mk_btn([0.468, 0.2225, 0.088, 0.022], "Clear history", clear_hist, fs=7.5)
     fig.canvas.mpl_connect("button_press_event", on_click)
     fig.canvas.mpl_connect("scroll_event", on_scroll)
     refresh_hist()
@@ -1052,10 +1060,10 @@ def build_app():
         el = sim.t - S["t0"]
         if sim.collisions > S["col0"] and el > 0.3:
             S["logged"] = True
-            add_record("Lap", "Tabrak", ts=el)
+            add_record("Lap", "Collision", ts=el)
         elif el >= RUN_LIMIT:
             S["logged"] = True
-            add_record("Lap", "Sukses", ts=el)
+            add_record("Lap", "Success", ts=el)
 
     # ------------------------------------------------------------------ animasi
     def tick(_=None):
@@ -1117,22 +1125,22 @@ def build_panel2(ctx):
     P = ctx["P"]
     fig2 = plt.figure(figsize=(12.8, 7.3))
     try:
-        fig2.canvas.manager.set_window_title("Setpoint dinamis, Identifikasi sistem & MATLAB")
+        fig2.canvas.manager.set_window_title("Dynamic setpoint, system identification & MATLAB")
     except Exception:  # noqa
         pass
     fig2.patch.set_facecolor(T_BG)
     redraw2 = make_redraw(fig2)
     bg = fig2.add_axes([0, 0, 1, 1]); bg.set_xlim(0, 1); bg.set_ylim(0, 1); bg.axis("off")
     W2 = []                                                      # jaga referensi widget
-    ST = dict(kind=P["prof"].get("kind", "Konstan"), amp=P["prof"].get("amp", 4.0), period=P["prof"].get("period", 16.0),
+    ST = dict(kind=P["prof"].get("kind", "Constant"), amp=P["prof"].get("amp", 4.0), period=P["prof"].get("period", 16.0),
               t0=P["prof"].get("t0", 3.0), csv=None, motor=None, lat=None, tune=None, mres=None, status="")
 
     def panel(x, y, w, h, title):
-        bg.add_patch(Rectangle((x, y), w, h, fc="white", ec=T_EDGE, lw=0.8))
+        bg.add_patch(Rectangle((x, y), w, h, fc=T_SURFACE, ec=T_EDGE, lw=0.8))
         bg.text(x + 0.007, y + h - 0.010, title, fontsize=9.5, fontweight="bold", color=T_INK, va="top")
 
     def txt(x, y, s="", fs=7.4):
-        return bg.text(x, y, s, fontsize=fs, family="monospace", va="top", color="#222")
+        return bg.text(x, y, s, fontsize=fs, family="monospace", va="top", color=T_INK)
 
     def btn(rect, text, cb, color=B_DEF, fs=8.2):
         b = FastButton(fig2.add_axes(rect), text, color=color, hovercolor=B_HOV, redraw=redraw2)
@@ -1160,13 +1168,13 @@ def build_panel2(ctx):
         """tugas berat di thread (lihat JobRunner); 'work' tidak boleh menyentuh matplotlib, 'done' boleh."""
         def fail(e):
             ST["job_msg"] = None
-            status(f"{name} gagal: {e}")
+            status(f"{name} failed: {e}")
 
         def done_(res):
             ST["job_msg"] = None
             done(res)
         if not RUNNER.run(name, work, done_, fail):
-            status(f"Masih menjalankan '{RUNNER.busy}' ({RUNNER.elapsed():.0f} s). Tunggu sebentar.")
+            status(f"Still running '{RUNNER.busy}' ({RUNNER.elapsed():.0f} s). Please wait.")
             return False
         ST["job_msg"], ST["job_sec"] = msg, 0
         status(msg)
@@ -1187,7 +1195,7 @@ def build_panel2(ctx):
 
     # ------------------------------------------------------------------ 1. profil setpoint
     X1, W1 = 0.005, 0.325
-    panel(X1, 0.385, W1, 0.610, "1. Profil setpoint  (tidak harus garis lurus)")
+    panel(X1, 0.385, W1, 0.610, "1. Setpoint profile (does not have to be a straight line)")
     btns = {}
 
     def paint_kind():
@@ -1196,7 +1204,7 @@ def build_panel2(ctx):
             b.color = col; b.hovercolor = col if k == ST["kind"] else C_HOV
             b.ax.set_facecolor(col)
             b.label.set_fontweight("bold" if k == ST["kind"] else "normal")
-            b.label.set_color("white" if k == ST["kind"] else T_INK)
+            b.label.set_color(BTN_INK if k == ST["kind"] else T_INK)
         t_help.set_text(wrap(PROFILE_HELP[ST["kind"]], 52))
 
     def pick(k):
@@ -1214,35 +1222,35 @@ def build_panel2(ctx):
         ST["amp"], ST["period"], ST["t0"] = s_amp.val, s_per.val, s_t0.val
         preview(); fig2.canvas.draw_idle()
 
-    s_amp = slider(X1, W1, 0.715, "Amplitudo cm", 0.5, 12.0, ST["amp"], "%.1f", on_prof)
-    s_per = slider(X1, W1, 0.680, "Periode/lama s", 1.0, 60.0, ST["period"], "%.1f", on_prof)
-    s_t0 = slider(X1, W1, 0.645, "Mulai t0 s", 0.0, 20.0, ST["t0"], "%.1f", on_prof)
-    csv_box = FastTextBox(fig2.add_axes([X1 + 0.045, 0.600, W1 - 0.045 - 0.095, 0.026]), "CSV ", initial="profil.csv",
-                          color="white", hovercolor="#F7F8FA", redraw=redraw2)
+    s_amp = slider(X1, W1, 0.715, "Amplitude cm", 0.5, 12.0, ST["amp"], "%.1f", on_prof)
+    s_per = slider(X1, W1, 0.680, "Period/duration s", 1.0, 60.0, ST["period"], "%.1f", on_prof)
+    s_t0 = slider(X1, W1, 0.645, "Start t0 s", 0.0, 20.0, ST["t0"], "%.1f", on_prof)
+    csv_box = FastTextBox(fig2.add_axes([X1 + 0.045, 0.600, W1 - 0.045 - 0.095, 0.026]), "CSV ", initial="profile.csv",
+                          color=T_SURFACE, hovercolor=B_HOV, redraw=redraw2)
     csv_box.label.set_fontsize(7.8); csv_box.text_disp.set_fontsize(7.8); W2.append(csv_box)
 
     def load_csv(_e):
         try:
             ST["csv"] = load_profile_csv(csv_box.text.strip())
-            pick("Kustom")
-            status(f"CSV profil dimuat: {len(ST['csv'][0])} titik, durasi {ST['csv'][0][-1]:.0f} s.")
+            pick("Custom")
+            status(f"CSV profile loaded: {len(ST['csv'][0])} points, duration {ST['csv'][0][-1]:.0f} s.")
         except Exception as e:  # noqa
-            status(f"CSV gagal dimuat: {e}")
-    btn([X1 + W1 - 0.090, 0.599, 0.083, 0.028], "Muat CSV", load_csv, fs=7.8)
+            status(f"CSV failed to load: {e}")
+    btn([X1 + W1 - 0.090, 0.599, 0.083, 0.028], "Load CSV", load_csv, fs=7.8)
 
     ax_pv = fig2.add_axes([X1 + 0.040, 0.455, W1 - 0.055, 0.120])
     ax_pv.tick_params(labelsize=7); ax_pv.grid(alpha=0.3)
-    ax_pv.set_title("Pratinjau setpoint [cm] vs waktu [s]", fontsize=8)
-    (ln_pv,) = ax_pv.plot([], [], color="#d62728", lw=1.4)
+    ax_pv.set_title("Setpoint preview [cm] vs time [s]", fontsize=8)
+    (ln_pv,) = ax_pv.plot([], [], color=C_ALT, lw=1.4)
 
     def cur_prof():
         pr = dict(DEFAULT_PROF, kind=ST["kind"], amp=ST["amp"], period=ST["period"], t0=ST["t0"])
-        if ST["kind"] == "Kustom" and ST["csv"] is not None:
+        if ST["kind"] == "Custom" and ST["csv"] is not None:
             pr["custom"] = ST["csv"]
         return pr
 
     def preview():
-        tmax = 120.0 if not (ST["kind"] == "Kustom" and ST["csv"] is not None) else float(ST["csv"][0][-1])
+        tmax = 120.0 if not (ST["kind"] == "Custom" and ST["csv"] is not None) else float(ST["csv"][0][-1])
         t = np.linspace(0, tmax, 900)
         y = setpoint_series(cur_prof(), P["sp"], t)
         ln_pv.set_data(t, y)
@@ -1251,23 +1259,23 @@ def build_panel2(ctx):
     def apply_prof(_e=None):
         P["prof"] = cur_prof()
         ctx["do_reset"]()
-        status(f"Profil '{ST['kind']}' dipakai: setpoint dasar {P['sp']:.1f} cm, amplitudo {ST['amp']:.1f} cm. Simulasi di-reset.")
-    btn([X1 + 0.007, 0.392, W1 - 0.014, 0.034], "Pakai profil ini & reset simulasi (jendela utama)", apply_prof, B_OK)
+        status(f"Profile '{ST['kind']}' applied: base setpoint {P['sp']:.1f} cm, amplitude {ST['amp']:.1f} cm. Simulation reset.")
+    btn([X1 + 0.007, 0.392, W1 - 0.014, 0.034], "Use this profile & reset simulation (main window)", apply_prof, B_OK)
 
     # ------------------------------------------------------------------ 2. identifikasi motor
     X2, W2w = 0.336, 0.325
-    panel(X2, 0.535, W2w, 0.460, "2. Identifikasi motor")
+    panel(X2, 0.535, W2w, 0.460, "2. Motor identification")
     ax_m = fig2.add_axes([X2 + 0.040, 0.750, W2w - 0.055, 0.165])
     ax_m.tick_params(labelsize=7); ax_m.grid(alpha=0.3)
-    ax_m.set_title("u -> kecepatan roda: terukur vs model ARX (PRBS)", fontsize=8)
-    (ln_mw,) = ax_m.plot([], [], color="#999", lw=0.9, label="terukur (tacho + derau)")
-    (ln_mm,) = ax_m.plot([], [], color="#d62728", lw=1.3, label="model orde-1")
+    ax_m.set_title("u -> wheel speed: measured vs ARX model (PRBS)", fontsize=8)
+    (ln_mw,) = ax_m.plot([], [], color=C_OLD, lw=0.9, label="measured (tacho + noise)")
+    (ln_mm,) = ax_m.plot([], [], color=C_ALT, lw=1.3, label="first-order model")
     ax_m.legend(fontsize=6.5, loc="lower right"); ax_m.set_xlabel("t [s]", fontsize=7); ax_m.set_ylabel("rad/s", fontsize=7)
     t_motor = txt(X2 + 0.008, 0.700, "", 7.0)
 
     def do_motor(_e):
         Pc = dict(P)                                      # salinan: thread tidak terpengaruh slider
-        job2("Identifikasi motor", "Identifikasi motor: anak tangga u + PRBS, estimator IV ...",
+        job2("Identify motor", "Motor identification: u staircase + PRBS, IV estimator ...",
              lambda: identify_motor(Pc), show_motor)
 
     def show_motor(r):
@@ -1279,40 +1287,40 @@ def build_panel2(ctx):
         tr = r["truth"]
         t_motor.set_text(
             "Model: Omega(s)/U(s) = a / (tau s + 1)\n"
-            f"a   = {r['a']:6.2f} rad/s per u   (nyata di simulasi {tr['a']:.2f})\n"
-            f"b   = {r['b']:6.2f} rad/s         (nyata {tr['b']:.2f})  <- offset dead-zone\n"
-            f"tau = {r['tau']:6.3f} s            (nyata {tr['tau']:.3f})\n"
-            f"fit simulasi = {r['fit']:.1f} %\n"
-            f"K = {r['K_per_V']:.2f} rad/s per V   (model laporan: {r['K_per_V_report']:.2f})\n"
-            f"tau dominan model laporan = {r['tau_report']:.3f} s  (asumsi)\n"
-            "Catatan: pada robot nyata ukur w dengan tachometer/video\n"
-            "(HC-SR04 tidak bisa mengukur w).")
-        status("Identifikasi motor selesai.")
-    btn([X2 + 0.165, 0.958, W2w - 0.172, 0.026], "Identifikasi motor", do_motor, B_PRI)
+            f"a   = {r['a']:6.2f} rad/s per u   (actual in simulation {tr['a']:.2f})\n"
+            f"b   = {r['b']:6.2f} rad/s         (actual {tr['b']:.2f})  <- dead-zone offset\n"
+            f"tau = {r['tau']:6.3f} s            (actual {tr['tau']:.3f})\n"
+            f"simulation fit = {r['fit']:.1f} %\n"
+            f"K = {r['K_per_V']:.2f} rad/s per V   (report model: {r['K_per_V_report']:.2f})\n"
+            f"dominant tau of report model = {r['tau_report']:.3f} s  (assumption)\n"
+            "Note: on the real robot, measure w with a tachometer/video\n"
+            "(HC-SR04 cannot measure w).")
+        status("Motor identification complete.")
+    btn([X2 + 0.165, 0.958, W2w - 0.172, 0.026], "Identify motor", do_motor, B_PRI)
 
     # ------------------------------------------------------------------ 3. identifikasi lateral
-    panel(X2, 0.006, W2w, 0.521, "3. Identifikasi lateral")
-    s_T = slider(X2, W2w, 0.455, "Durasi s", 40.0, 150.0, 90.0, "%.0f", lambda v: None)
-    s_A = slider(X2, W2w, 0.423, "Eksitasi cm", 1.0, 6.0, 3.0, "%.1f", lambda v: None)
-    s_B = slider(X2, W2w, 0.391, "Lebar bit s", 2.0, 8.0, 4.0, "%.1f", lambda v: None)
+    panel(X2, 0.006, W2w, 0.521, "3. Lateral identification")
+    s_T = slider(X2, W2w, 0.455, "Duration s", 40.0, 150.0, 90.0, "%.0f", lambda v: None)
+    s_A = slider(X2, W2w, 0.423, "Excitation cm", 1.0, 6.0, 3.0, "%.1f", lambda v: None)
+    s_B = slider(X2, W2w, 0.391, "Bit width s", 2.0, 8.0, 4.0, "%.1f", lambda v: None)
     ax_l = fig2.add_axes([X2 + 0.040, 0.245, W2w - 0.055, 0.115])
     ax_l.tick_params(labelsize=7); ax_l.grid(alpha=0.3)
-    ax_l.set_title("PID -> jarak dinding: validasi silang loop tertutup", fontsize=8)
-    (ln_ly,) = ax_l.plot([], [], color="#999", lw=0.9, label="terukur")
-    (ln_lm,) = ax_l.plot([], [], color="#d62728", lw=1.3, label="model ARX")
-    (ln_ls,) = ax_l.plot([], [], color="#1f6fd0", lw=1.0, ls="--", label="setpoint")
+    ax_l.set_title("PID -> wall distance: closed-loop cross-validation", fontsize=8)
+    (ln_ly,) = ax_l.plot([], [], color=C_OLD, lw=0.9, label="measured")
+    (ln_lm,) = ax_l.plot([], [], color=C_ALT, lw=1.3, label="model ARX")
+    (ln_ls,) = ax_l.plot([], [], color=C_MEAS, lw=1.0, ls="--", label="setpoint")
     ax_l.legend(fontsize=6.5, loc="upper right", ncol=3); ax_l.set_xlabel("t [s]", fontsize=7); ax_l.set_ylabel("cm", fontsize=7)
     t_lat = txt(X2 + 0.008, 0.196, "", 6.9)
 
     def do_lat(_e):
         Pc, kw = dict(P), dict(T=s_T.val, amp=s_A.val, bit=s_B.val)
-        job2("Identifikasi lateral", "Eksperimen lateral: lintasan lurus, PID aktif, setpoint PRBS (beberapa detik) ...",
+        job2("Lateral identification", "Lateral experiment: straight track, PID active, PRBS setpoint (a few seconds) ...",
              lambda: identify_lateral(Pc, **kw), show_lat)
 
     def show_lat(r):
         ST["lat"] = r; ST["tune"] = None
         if not r["ok"]:
-            t_lat.set_text(wrap(r["reason"], 62)); status("Identifikasi lateral gagal: " + r["reason"]); return
+            t_lat.set_text(wrap(r["reason"], 62)); status("Lateral identification failed: " + r["reason"]); return
         v = r["val"]
         if v:
             tt = np.array(v["t"])
@@ -1325,36 +1333,36 @@ def build_panel2(ctx):
         t_lat.set_text(wrap(
             f"ARX({m['na']},{m['nb']},{m['nk']})  Ts={r['Ts']:.3f} s  N={r['n']}  estimator IV (setpoint)\n"
             f"A(z): 1 {fmt(m['a'])}\nB(z): {fmt(m['b'])}   offset c={m['c']:+.3f}\n"
-            f"kutub s [rad/s]: {ps}\n"
+            f"s-poles [rad/s]: {ps}\n"
             + (f"tau lag motor+EMA ~ {r['tau_est']:.2f} s\n" if r["tau_est"] else "")
-            + f"fit 1-langkah = {r['fit_1step']:.1f} %    fit loop-tertutup (validasi) = {r['fit_cl']:.1f} %\n"
-            f"kandidat orde: {tried}\n"
-            f"kecepatan jelajah v0 = {r['v0']:.3f} m/s   gain PID saat uji: {P['kp']:.3f}/{P['ki']:.3f}/{P['kd']:.3f}\n"
+            + f"1-step fit = {r['fit_1step']:.1f} %    closed-loop (validation) fit = {r['fit_cl']:.1f} %\n"
+            f"order candidates: {tried}\n"
+            f"cruise speed v0 = {r['v0']:.3f} m/s   PID gains during test: {P['kp']:.3f}/{P['ki']:.3f}/{P['kd']:.3f}\n"
             "", 60))
-        status("Identifikasi lateral selesai. Lanjut: tuning PID dari model (kolom kanan).")
-    btn([X2 + 0.165, 0.487, W2w - 0.172, 0.028], "Identifikasi lateral (PRBS)", do_lat, B_PRI)
+        status("Lateral identification complete. Next: PID tuning from model (right column).")
+    btn([X2 + 0.165, 0.487, W2w - 0.172, 0.028], "Lateral identification (PRBS)", do_lat, B_PRI)
 
     # ------------------------------------------------------------------ 4. tuning dari model
     X3, W3 = 0.667, 0.328
-    panel(X3, 0.470, W3, 0.525, "4. Tuning PID dari model hasil identifikasi")
+    panel(X3, 0.470, W3, 0.525, "4. PID tuning from the identified model")
     ax_t = fig2.add_axes([X3 + 0.040, 0.690, W3 - 0.055, 0.170])
     ax_t.tick_params(labelsize=7); ax_t.grid(alpha=0.3)
-    ax_t.set_title("Respons step +3 cm: prediksi model vs simulator nyata", fontsize=8)
-    (ln_tp,) = ax_t.plot([], [], color="#d62728", lw=1.3, label="prediksi model")
-    (ln_tr,) = ax_t.plot([], [], color="#1f6fd0", lw=1.3, label="simulator (PID baru)")
-    (ln_to,) = ax_t.plot([], [], color="#888", lw=1.0, ls=":", label="simulator (PID lama)")
-    ax_t.legend(fontsize=6.5, loc="lower right"); ax_t.set_xlabel("t sejak step [s]", fontsize=7); ax_t.set_ylabel("cm", fontsize=7)
+    ax_t.set_title("+3 cm step response: model prediction vs actual simulator", fontsize=8)
+    (ln_tp,) = ax_t.plot([], [], color=C_ALT, lw=1.3, label="model prediction")
+    (ln_tr,) = ax_t.plot([], [], color=C_MEAS, lw=1.3, label="simulator (new PID)")
+    (ln_to,) = ax_t.plot([], [], color=C_OLD, lw=1.0, ls=":", label="simulator (old PID)")
+    ax_t.legend(fontsize=6.5, loc="lower right"); ax_t.set_xlabel("t since step [s]", fontsize=7); ax_t.set_ylabel("cm", fontsize=7)
     t_tune = txt(X3 + 0.008, 0.625, "", 7.0)
 
     def do_tune(_e):
         if not ST["lat"] or not ST["lat"]["ok"]:
-            status("Jalankan identifikasi lateral dulu."); return
+            status("Run lateral identification first."); return
         Pc, lat = dict(P), ST["lat"]
 
         def work():
             tn_ = tune_from_model(Pc, lat)
             return tn_, step_test(dict(Pc), dref=3.0, t_step=2.0)
-        job2("Tuning dari model", "Mencari Kp, Ki, Kd pada model (ITAE + overshoot + uji kekokohan) ...", work, show_tune)
+        job2("Tuning from model", "Searching Kp, Ki, Kd on the model (ITAE + overshoot + robustness test) ...", work, show_tune)
 
     def show_tune(res):
         tn, old = res
@@ -1366,17 +1374,17 @@ def build_panel2(ctx):
             ln_to.set_data(old["t"], np.array(old["y"]) - old["sp0"])
         ax_t.relim(); ax_t.autoscale_view(); ax_t.set_xlim(-1, 20)
         t_tune.set_text(wrap(
-            f"PID hasil tuning model:\n  Kp = {tn['kp']:.4f}   Ki = {tn['ki']:.4f}   Kd = {tn['kd']:.4f}\n"
-            f"prediksi: overshoot {tn['os_pred']:.1f} %   Ts(5%) {tn['ts_pred']:.1f} s\n"
-            f"PID lama ({P['kp']:.3f}/{P['ki']:.3f}/{P['kd']:.3f}) di simulator: {old['result']}, "
+            f"PID from model tuning:\n  Kp = {tn['kp']:.4f}   Ki = {tn['ki']:.4f}   Kd = {tn['kd']:.4f}\n"
+            f"prediction: overshoot {tn['os_pred']:.1f} %   Ts(5%) {tn['ts_pred']:.1f} s\n"
+            f"old PID ({P['kp']:.3f}/{P['ki']:.3f}/{P['kd']:.3f}) in simulator: {old['result']}, "
             f"OS={'-' if old['os'] is None else format(old['os'], '.1f')} %  Ts={old['ts']:.1f} s\n"
-            "Tekan 'Terapkan & uji' untuk memasang gain dan memverifikasi\ndi simulator nonlinear (dead-zone, derau, saturasi).", 58))
-        status("Tuning dari model selesai.")
+            "Press 'Apply & test' to set the gains and verify them\nin the nonlinear simulator (dead-zone, noise, saturation).", 58))
+        status("Model tuning complete.")
 
     def do_apply_tune(_e):
         tn = ST["tune"]
         if not tn:
-            status("Hitung tuning dulu."); return
+            status("Compute tuning first."); return
         ctx["apply_gains"](tn["kp"], tn["ki"], tn["kd"])
         Pc, g = dict(P), (tn["kp"], tn["ki"], tn["kd"])
 
@@ -1385,16 +1393,16 @@ def build_panel2(ctx):
             if r.get("t") is not None:
                 ln_tr.set_data(r["t"], np.array(r["y"]) - r["sp0"])
                 ax_t.relim(); ax_t.autoscale_view(); ax_t.set_xlim(-1, 20)
-            status(f"PID dipasang. Uji step simulator: {r['result']}  OS={'-' if r['os'] is None else format(r['os'], '.1f')} %  "
-                   f"Ts={r['ts']:.2f} s  osilasi={r['osc']}")
-        job2("Uji step PID baru", "PID dipasang. Menguji step di simulator nonlinear ...",
+            status(f"PID applied. Simulator step test: {r['result']}  OS={'-' if r['os'] is None else format(r['os'], '.1f')} %  "
+                   f"Ts={r['ts']:.2f} s  oscillation={r['osc']}")
+        job2("New PID step test", "PID applied. Testing step in nonlinear simulator ...",
              lambda: step_test(dict(Pc), dref=3.0, t_step=2.0), done)
-    btn([X3 + 0.007, 0.935 - 0.030, 0.150, 0.030], "Hitung PID dari model", do_tune, B_PRI)
-    btn([X3 + 0.165, 0.935 - 0.030, W3 - 0.172, 0.030], "Terapkan & uji step", do_apply_tune, B_OK)
+    btn([X3 + 0.007, 0.935 - 0.030, 0.150, 0.030], "Compute PID from model", do_tune, B_PRI)
+    btn([X3 + 0.165, 0.935 - 0.030, W3 - 0.172, 0.030], "Apply & test step", do_apply_tune, B_OK)
 
 
     # ------------------------------------------------------------------ 5. MATLAB
-    panel(X1, 0.006, W1, 0.371, "5. Integrasi MATLAB")
+    panel(X1, 0.006, W1, 0.371, "5. MATLAB integration")
     t_ml = txt(X1 + 0.008, 0.150, "", 7.0)
 
     def _data_work(Pc, kw):
@@ -1427,13 +1435,13 @@ def build_panel2(ctx):
             lat, mot, nl, nm, out = res
             if not _data_show(lat, mot, nl, nm) or out is None:
                 return
-            status("Diekspor ke " + EXCHANGE + " : " + ", ".join(os.path.basename(v) for v in out.values())
-                   + ".  Di MATLAB jalankan  wf_main  (folder matlab/).")
-        job2("Ekspor data", "Menyiapkan data identifikasi lalu mengekspor ...", work, done)
+            status("Exported to " + EXCHANGE + " : " + ", ".join(os.path.basename(v) for v in out.values())
+                   + ".  In MATLAB run  wf_main  (matlab/ folder).")
+        job2("Export data", "Preparing identification data, then exporting ...", work, done)
 
     def do_connect(_e):
-        job2("Hubungkan MATLAB", "Menghubungkan ke MATLAB (bisa puluhan detik) ...", ctx["link"].connect,
-             lambda res: status(("MATLAB: " if res[0] else "MATLAB tidak tersambung - ") + res[1]))
+        job2("Connect MATLAB", "Connecting to MATLAB (may take tens of seconds) ...", ctx["link"].connect,
+             lambda res: status(("MATLAB: " if res[0] else "MATLAB not connected - ") + res[1]))
 
     def do_send(_e):
         Pc, kw, link = dict(P), dict(T=s_T.val, amp=s_A.val, bit=s_B.val), ctx["link"]
@@ -1452,12 +1460,12 @@ def build_panel2(ctx):
         def done(res):
             data, out = res
             if data is None:
-                status("MATLAB tidak tersambung - " + str(out)); return
+                status("MATLAB not connected - " + str(out)); return
             if not _data_show(*data):
                 return
             show_matlab(out)
 
-        job2("Kirim ke MATLAB", "Mengirim data ke MATLAB dan menjalankan wf_matlab_pipeline ...", work, done)
+        job2("Send to MATLAB", "Sending data to MATLAB and running wf_matlab_pipeline ...", work, done)
 
     def show_matlab(res):
         ST["mres"] = res
@@ -1465,25 +1473,25 @@ def build_panel2(ctx):
         mot = res.get("motor", {})
         lat = res.get("lateral", {})
         t_ml.set_text(wrap(
-            f"Hasil MATLAB ({res.get('toolboxes', 'base')}):\n"
+            f"MATLAB results ({res.get('toolboxes', 'base')}):\n"
             f"  motor: K={mot.get('K', float('nan')):.2f}  tau={mot.get('tau', float('nan')):.3f} s\n"
-            f"  lateral: fit CL={lat.get('fit_cl', float('nan')):.1f} %  orde={lat.get('order')}\n"
+            f"  lateral: CL fit={lat.get('fit_cl', float('nan')):.1f} %  order={lat.get('order')}\n"
             f"  PID ({pid.get('method', '?')}): Kp={pid.get('Kp', float('nan')):.4f} Ki={pid.get('Ki', float('nan')):.4f} "
-            f"Kd={pid.get('Kd', float('nan')):.4f}\n  prediksi OS={pid.get('os', float('nan')):.1f} %  Ts={pid.get('ts', float('nan')):.1f} s",
+            f"Kd={pid.get('Kd', float('nan')):.4f}\n  predicted OS={pid.get('os', float('nan')):.1f} %  Ts={pid.get('ts', float('nan')):.1f} s",
             62))
-        status("Hasil MATLAB diterima. Tekan 'Terapkan PID MATLAB' untuk memasangnya.")
+        status("MATLAB results received. Press 'Apply MATLAB PID' to set them.")
 
     def do_load(_e):
         p = os.path.join(EXCHANGE, "wf_result.json")
         try:
             show_matlab(read_matlab_result(p))
         except Exception as ex:  # noqa
-            status(f"Tidak bisa membaca {p}: {ex}")
+            status(f"Cannot read {p}: {ex}")
 
     def do_apply_matlab(_e):
         r = ST["mres"]
         if not r or "pid" not in r:
-            status("Belum ada hasil MATLAB."); return
+            status("No MATLAB results yet."); return
         g = r["pid"]
         gg = (float(g["Kp"]), float(g["Ki"]), float(g["Kd"]))
         ctx["apply_gains"](*gg)
@@ -1491,47 +1499,47 @@ def build_panel2(ctx):
 
         def done(rr):
             ctx["add_record"]("MATLAB", rr["result"], dref=3.0, os_=rr["os"], ts=rr["ts"], osc=rr["osc"], gains=gg)
-            status(f"PID MATLAB dipasang. Uji step simulator: {rr['result']}  OS={'-' if rr['os'] is None else format(rr['os'], '.1f')} %  Ts={rr['ts']:.2f} s")
-        job2("Uji step PID MATLAB", "PID MATLAB dipasang. Menguji step di simulator ...",
+            status(f"MATLAB PID applied. Simulator step test: {rr['result']}  OS={'-' if rr['os'] is None else format(rr['os'], '.1f')} %  Ts={rr['ts']:.2f} s")
+        job2("MATLAB PID step test", "MATLAB PID applied. Testing step in simulator ...",
              lambda: step_test(dict(Pc), dref=3.0, t_step=2.0), done)
 
-    ml_cap = "tersedia" if matlab_engine_available() else "TIDAK terpasang (mode berkas tetap bisa)"
-    bg.text(X1 + 0.008, 0.338, f"matlab.engine: {ml_cap}", fontsize=7.4, va="top", color="#555")
+    ml_cap = "available" if matlab_engine_available() else "NOT installed (file mode still works)"
+    bg.text(X1 + 0.008, 0.338, f"matlab.engine: {ml_cap}", fontsize=7.4, va="top", color=T_MUTED)
     bh2, y0 = 0.034, 0.283
-    btn([X1 + 0.007, y0, 0.155, bh2], "Ekspor data (CSV/JSON/MAT)", do_export)
-    btn([X1 + 0.169, y0, W1 - 0.176, bh2], "Hubungkan MATLAB", do_connect)
-    btn([X1 + 0.007, y0 - 0.040, 0.155, bh2], "Kirim & jalankan di MATLAB", do_send, B_PRI)
-    btn([X1 + 0.169, y0 - 0.040, W1 - 0.176, bh2], "Muat wf_result.json", do_load)
-    btn([X1 + 0.007, y0 - 0.080, W1 - 0.014, bh2], "Terapkan PID dari MATLAB & uji step", do_apply_matlab, B_OK)
-    bg.text(X1 + 0.008, 0.172, "MATLAB -> Python: di MATLAB  wf_py_call('id_lateral')  (lihat matlab/README.md)",
-            fontsize=6.8, va="top", color="#555")
+    btn([X1 + 0.007, y0, 0.155, bh2], "Export data (CSV/JSON/MAT)", do_export)
+    btn([X1 + 0.169, y0, W1 - 0.176, bh2], "Connect MATLAB", do_connect)
+    btn([X1 + 0.007, y0 - 0.040, 0.155, bh2], "Send & run in MATLAB", do_send, B_PRI)
+    btn([X1 + 0.169, y0 - 0.040, W1 - 0.176, bh2], "Load wf_result.json", do_load)
+    btn([X1 + 0.007, y0 - 0.080, W1 - 0.014, bh2], "Apply PID from MATLAB & test step", do_apply_matlab, B_OK)
+    bg.text(X1 + 0.008, 0.172, "MATLAB -> Python: in MATLAB wf_py_call('id_lateral') (see matlab/README.md)",
+            fontsize=6.8, va="top", color=T_MUTED)
 
     # ------------------------------------------------------------------ 6. perbandingan dengan model laporan
-    panel(X3, 0.006, W3, 0.455, "Perbandingan dengan model laporan (asumsi)")
+    panel(X3, 0.006, W3, 0.455, "Comparison with report model (assumptions)")
     rm = report_model()
     base_txt = (
-        "Motor DC (laporan, parameter ASUMSI):\n"
+        "DC motor (report, ASSUMED parameters):\n"
         f"  poles Gm(s)   : {rm['motor_poles'][0]:.2f}, {rm['motor_poles'][1]:.0f} rad/s\n"
-        f"  tau dominan   : {rm['tau_dom']:.3f} s     K_dc = {rm['Kdc']:.2f} rad/s/V\n"
-        "Plant orde-4 : Gp = -B / (s^2 (D2 s^2 + D1 s + D0))\n"
+        f"  dominant tau  : {rm['tau_dom']:.3f} s     K_dc = {rm['Kdc']:.2f} rad/s/V\n"
+        "Plant order-4: Gp = -B / (s^2 (D2 s^2 + D1 s + D0))\n"
         f"  B = {rm['B']:.6f}   D2 = {rm['D2']:.2e}\n  D1 = {rm['D1']:.2e}   D0 = {rm['D0']:.5f}\n"
-        "PID pole-placement (hitung ulang numerik):\n"
+        "PID pole-placement (numeric recomputation):\n"
         f"  Kp = {rm['Kp']:.3f}  Ki = {rm['Ki']:.3f}  Kd = {rm['Kd']:.4f}\n"
-        f"  p4 = {rm['p4']:.0f} rad/s  (tidak realistis)\n"
-        "  (laporan: koefisien s = 9,05e-4; hasil perkalian\n   yang benar = 9,005e-4 -> Kp 20,27 bukan 20,37)\n"
-        "  satuan: error [m] -> selisih tegangan [V],\n  BUKAN satuan firmware (cm -> PWM)\n"
-        "Karena itu gain laporan tidak bisa dipakai langsung di ESP32;\n"
-        "gunakan hasil identifikasi di sini (satuan cm -> u) atau\n"
-        "skalakan: Kp_fw = Kp * (V per u) / 100.")
-    bg.text(X3 + 0.008, 0.425, base_txt, fontsize=7.3, family="monospace", va="top", color="#222")
+        f"  p4 = {rm['p4']:.0f} rad/s  (unrealistic)\n"
+        "  (report: coefficient s = 9.05e-4; correct multiplication\n   result = 9.005e-4 -> Kp 20.27 not 20.37)\n"
+        "  units: error [m] -> voltage difference [V],\n  NOT firmware units (cm -> PWM)\n"
+        "Therefore report gains cannot be used directly on ESP32;\n"
+        "use the identification result here (units cm -> u) or\n"
+        "scale: Kp_fw = Kp * (V per u) / 100.")
+    bg.text(X3 + 0.008, 0.425, base_txt, fontsize=7.3, family="monospace", va="top", color=T_INK)
 
     ax_status = fig2.add_axes([X3 + 0.004, 0.009, W3 - 0.008, 0.105])      # kotak status sendiri -> bisa digambar parsial
     ax_status.set_xticks([]); ax_status.set_yticks([]); ax_status.set_xlim(0, 1); ax_status.set_ylim(0, 1)
-    ax_status.set_navigate(False); ax_status.set_facecolor("white")
+    ax_status.set_navigate(False); ax_status.set_facecolor(T_SURFACE)
     for sp_ in ax_status.spines.values():
         sp_.set_visible(False)
     t_status = ax_status.text(0.0 + 0.004 / (W3 - 0.008), 0.005 / 0.105, "", fontsize=7.4, family="monospace", va="bottom",
-                              color="#7a1d1d", clip_on=True)
+                              color="#3A2222", clip_on=True)
     paint_kind(); preview()
     fig2._widgets = W2
     fig2._st = ST
